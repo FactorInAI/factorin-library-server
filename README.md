@@ -2,7 +2,17 @@
 
 A library your agents read and write: notes, prompts, skills and files in folders, with every version kept, served over MCP to Claude, Codex, Cursor and any other AI app that connects with a token, and in the browser to the people you invite. This is the server you run yourself: a Rails app with PostgreSQL and nothing else.
 
-FactorIn Cloud runs the same library for you, with integrations and background runs on top: [factorin.com](https://factorin.com).
+[FactorIn Cloud](https://factor.in) runs the same library for you, and adds:
+
+- **Hosting done for you:** high availability, redundancy, a private network behind a firewall, and every update applied for you.
+- **Sign-in for every AI app:** ChatGPT, Claude and the rest connect to your library by signing in, with no token to copy.
+- **Writable GitHub mirrors:** a change made to a mirror from any app is saved to its repository.
+- **Integrations and tool registry:** reach third-party APIs and accounts from one tool registry and credential store, running on your own keys or ours (via credits).
+- **Background runs:** on the Agents plan, an agent runs a prompt on its own, with no AI app open, and saves what it makes to your library.
+- **Your team's usage:** which notes, prompts and skills your team's agents read and write, by whom, and through which AI app.
+- **Word documents and PDFs as notes:** imported, OCR'd and stored with their images, so they read in the editor and turn up in search.
+
+To move a library there, export it from its settings and import the ZIP: every file comes along, and each mirror is added again from GitHub. See [pricing](https://factor.in/pricing/).
 
 ## Quick start
 
