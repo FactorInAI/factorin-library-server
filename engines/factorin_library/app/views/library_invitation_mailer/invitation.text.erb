@@ -1,0 +1,7 @@
+<%= t("factorin_library.invitation_mail.greeting", name: @invitation.name) %>
+
+<% if @inviter %><%= t("factorin_library.invitation_mail.invited", inviter: @inviter, library: @library.name) %><% else %><%= t("factorin_library.invitation_mail.invited_anonymous", library: @library.name) %><% end %>
+
+<%= t("factorin_library.invitation_mail.text.accept_line", url: @url) %>
+
+<%= t("factorin_library.invitation_mail.expires", days: LibraryInvitation::EXPIRES_IN.in_days.to_i) %>

@@ -1,0 +1,15 @@
+<%# The folders a person holds a role on, or is invited to, under their
+    library role on the People page (Members::ListComponent): each path with
+    a small badge for the role on it.
+    folders: [[path, role]], in path order. %>
+<% if folders.any? %>
+  <ul class="mt-1.5 flex flex-col gap-1 list-none" data-member-folder-list>
+    <% folders.each do |path, role| %>
+      <li class="flex items-center gap-1.5 min-w-0 text-body-sm text-muted-foreground">
+        <%= render Ui::IconComponent.new(:folder, class: "text-label-sm text-disabled-foreground") %>
+        <span class="truncate"><%= path %></span>
+        <%= render Ui::StatusBadgeComponent.new(status: role, size: :xs, label: t("library_memberships.role_names.#{role}")) %>
+      </li>
+    <% end %>
+  </ul>
+<% end %>

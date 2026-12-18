@@ -1,0 +1,5 @@
+<% content_for :title, t("factorin_library.folders.restore.title", name: @folder.name) %>
+<% content_for :frame_target, "_top" %>
+
+<%= render Folders::RestorePageComponent.new(
+  folder: @folder, library: current_library, at: @at, plan: @plan, error: @error) %>

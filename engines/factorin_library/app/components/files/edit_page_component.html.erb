@@ -1,0 +1,58 @@
+<div class="flex flex-col flex-1 min-h-0 h-full">
+  <%= banner %>
+
+  <%# multipart unconditionally: any file here may turn out to be bytes, and the
+      drop zone's input posts nothing without it. %>
+  <%= form_with(url: save_url, method: form_method, scope: form_scope, id: form_id,
+        multipart: true,
+        class: "flex-1 min-h-0 min-w-0 flex flex-col h-full",
+        data: {
+          controller: "unsaved-text",
+          action: "submit->unsaved-text#clearDraft",
+          unsaved_text_storage_key_value: storage_key
+        }) do |form| %>
+
+    <%= render Pages::PathBarComponent.new(file_path: display_path, mono: library_file?) do |bar| %>
+      <% bar.with_actions do %>
+        <%= render Files::EditActionsComponent.new(
+          form_id: form_id,
+          submit_label: submit_label,
+          cancel_url: cancel_url,
+          navigate_frame: navigate_frame,
+          host_frame: host_frame) do |actions| %>
+          <% if (extra = extra_actions) %>
+            <% actions.with_extra do %><%= extra %><% end %>
+          <% end %>
+        <% end %>
+      <% end %>
+    <% end %>
+
+    <%= render Ui::ScrollPaneComponent.new do |pane| %>
+      <% pane.with_pane_content do %>
+        <% if (errors = form_errors) %>
+          <%= render Ui::FormErrorsComponent.new(errors: errors) %>
+        <% end %>
+
+        <% if renameable? %>
+          <%= render Files::PlacementFieldsComponent.new(
+            form: form, directory: directory, filename: filename, dirs: existing_dirs) %>
+        <% end %>
+
+        <% if editable_as_text? %>
+          <%= render Ui::CodeEditorComponent.new(
+            form: form, field_name: :body, value: body,
+            textarea_id: body_textarea_id, language: editor_language) %>
+        <% else %>
+          <%# No text to type into, so editing this file means replacing it. The
+              same zone an attachment uses, posting through the same save, so
+              renaming it and replacing it stay one save. %>
+          <%= render Ui::DropZoneComponent.new(
+            input_name: drop_input_name, input_id: drop_input_id,
+            hint: t("factorin_library.files.edit_page.drop_to_replace")) %>
+        <% end %>
+
+        <%= hidden_fields(form) %>
+      <% end %>
+    <% end %>
+  <% end %>
+</div>

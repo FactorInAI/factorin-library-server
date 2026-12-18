@@ -1,0 +1,102 @@
+<% if new_record? %>
+<div class="<%= container_classes %>">
+  <label class="subhead-label block"><%= t("factorin_library.mirrors.source") %></label>
+  <% if notice? %>
+    <div class="mt-2 mb-4" data-mirror-source-notice><%= notice %></div>
+  <% end %>
+
+  <%= form.fields_for :git_source_attributes, git_source do |fields| %>
+    <%= fields.hidden_field :source, value: "github" %>
+
+    <div class="form-group mt-1">
+      <%= fields.label :source_url, t("factorin_library.mirrors.source_url") %>
+      <%= fields.text_field :source_url, class: "form-control",
+          placeholder: "https://github.com/owner/repo" %>
+    </div>
+
+    <div class="form-group">
+      <%= fields.label :default_branch, t("factorin_library.mirrors.ref") %>
+      <%= fields.text_field :default_branch, class: "form-control",
+          value: git_source.default_branch || "main", placeholder: "main" %>
+      <p class="text-body-md text-muted-foreground mt-1">
+        <%= t("factorin_library.mirrors.ref_hint") %>
+      </p>
+    </div>
+
+    <div class="form-group">
+      <%= fields.label :source_path, t("factorin_library.mirrors.subtree") %>
+      <%= fields.text_field :source_path, class: "form-control",
+          placeholder: "skills", value: git_source.source_path %>
+      <p class="text-body-md text-muted-foreground mt-1">
+        <%= t("factorin_library.mirrors.subtree_hint") %>
+      </p>
+    </div>
+
+    <%# What the repository is cloned with: a host's field
+        (credential_field), else the token this server is configured with. %>
+    <% if credential_field? %>
+      <%= render credential_field.for(fields) %>
+    <% else %>
+      <div class="form-group">
+        <p class="text-body-md text-muted-foreground">
+          <%= t("factorin_library.mirrors.server_token") %>
+        </p>
+      </div>
+    <% end %>
+
+    <%# The same switch the mirror's page shows, wired as a field because
+        there is no record to PATCH yet: it is saved when this form is. %>
+    <div class="form-group">
+      <%= render Ui::ToggleSwitchComponent.new(
+          form: fields, field: :auto_sync, checked: git_source.auto_sync?,
+          label: t("factorin_library.mirrors.sync_nightly")) %>
+      <p class="text-body-md text-muted-foreground mt-1">
+        <%= t("factorin_library.mirrors.sync_nightly_hint") %>
+      </p>
+    </div>
+  <% end %>
+</div>
+<% else %>
+<div class="<%= container_classes %>">
+  <label class="subhead-label block"><%= t("factorin_library.mirrors.source") %></label>
+
+  <div class="mt-1 flex items-center gap-2 text-body-md">
+    <%= render Ui::IconComponent.new(:github_logo, class: "text-muted-foreground") %>
+    <%= link_to repo_label, link_url, target: "_blank", rel: "noopener noreferrer",
+          class: "action-link break-all" %>
+    <%= render Mirrors::SyncBadgeComponent.new(sourceable: mirror,
+          refresh_url: refresh_url, refresh_frame: refresh_frame) %>
+  </div>
+
+  <p class="mt-1 text-body-sm font-mono text-muted-foreground">
+    <%= ref_summary %>
+  </p>
+  <p class="mt-0.5 text-body-sm font-mono text-muted-foreground">
+    <%= sync_status %><% if git_source.auto_sync? %> · <%= t("factorin_library.mirrors.nightly") %><% end %>
+  </p>
+  <% if (destination = saved_to) %>
+    <p class="mt-1 text-body-md text-muted-foreground"><%= destination %></p>
+  <% end %>
+
+  <% if show_sync_button? && !editing? %>
+    <div class="mt-3">
+      <%= link_to git_source.is_syncing? ? t("factorin_library.mirrors.syncing") : t("factorin_library.mirrors.sync"),
+          sync_path,
+          class: "btn btn-secondary btn-sm #{'opacity-50 pointer-events-none' if git_source.is_syncing?}",
+          data: {turbo_method: :patch, turbo_confirm: sync_confirm} %>
+    </div>
+  <% end %>
+
+  <%# The mirror's settings, on its own page: shown as they are, and changed
+      in the page's Edit form, saved with it like every other field there. %>
+  <% if own_page? %>
+    <% if editing? && settings_editable? %>
+      <%= form.fields_for :git_source_attributes, git_source do |fields| %>
+        <%= render Mirrors::SettingsComponent.new(source: self, fields: fields) %>
+      <% end %>
+    <% else %>
+      <%= render Mirrors::SettingsComponent.new(source: self, fields: nil) %>
+    <% end %>
+  <% end %>
+</div>
+<% end %>

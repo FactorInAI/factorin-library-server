@@ -1,0 +1,19 @@
+<%# One role per membership (LibraryRole), chosen from the ladder: a member's
+    own on their form, the one an invitation gives on its. Custom reaches only
+    the folders a grant names, which the same form draws.
+
+    form:    the form builder, for `role`.
+    locked:  whether the role is not for this form to change. %>
+<div class="form-group">
+  <%= form.label :role, t("factorin_library.members.role") %>
+  <%= form.select :role,
+        LibraryRole::ROLES.map { |role| [t("library_memberships.role_names.#{role}"), role] },
+        {},
+        class: "form-control",
+        disabled: locked,
+        aria: {describedby: "role-description"} %>
+  <p id="role-description" class="form-hint">
+    <%= t("factorin_library.members.role_description") %>
+    <%= t("factorin_library.members.custom_role_description") %>
+  </p>
+</div>

@@ -1,0 +1,73 @@
+<div class="flex flex-col flex-1 min-h-0 h-full">
+  <%= render Pages::PathBarComponent.new(file_path: file_path, folder: true) %>
+
+  <%= render Ui::ScrollPaneComponent.new do |sp| %>
+    <% sp.with_pane_content do %>
+      <div class="max-w-2xl mx-auto p-8 space-y-8">
+        <h2 class="text-foreground"><%= heading %></h2>
+
+        <% if upload? %>
+          <%= form_with url: upload.url, multipart: true, data: upload_data, class: "space-y-4" do |form| %>
+            <% if navigate_frame.present? %>
+              <%= hidden_field_tag :navigate_frame, navigate_frame %>
+            <% end %>
+
+            <% if (dest = upload.destination) %>
+              <div>
+                <label class="block text-label-md font-medium text-foreground mb-1" for="<%= Ui::ListboxComponent.field_id_for(dest.name) %>"><%= dest.label %></label>
+                <%= render Ui::ListboxComponent.new(
+                      name: dest.name,
+                      selected_id: dest.selected.to_s,
+                      options: dest.options.map { |label, id| {id: id, label: label} }) %>
+                <% if dest.hint.present? %>
+                  <p class="text-body-sm text-muted-foreground mt-1"><%= dest.hint %></p>
+                <% end %>
+              </div>
+            <% end %>
+
+            <%= render Ui::DropZoneComponent.new(
+                  input_name: upload.field_name,
+                  input_id: input_id,
+                  hint: upload.hint,
+                  accept: upload.accept,
+                  multiple: true,
+                  directory: directory?,
+                  max_file_size: upload.max_file_size,
+                  container_classes: "flex flex-col h-48") %>
+
+            <div data-upload-progress-target="progress" class="hidden space-y-1">
+              <div class="w-full bg-muted rounded-full h-2 overflow-hidden">
+                <div data-upload-progress-target="bar"
+                     class="bg-info h-2 rounded-full transition-all duration-150"
+                     style="width: 0%"></div>
+              </div>
+              <p class="text-body-sm text-muted-foreground">
+                <%= t("factorin_library.new_content.page.uploading") %> <span data-upload-progress-target="status"></span>
+              </p>
+            </div>
+
+            <p data-upload-progress-target="error" class="hidden text-danger"></p>
+
+            <%= notice if notice? %>
+
+            <%= form.submit submit_label, data: {"upload-progress-target" => "submit"},
+                  class: "btn btn-primary btn-sm" %>
+          <% end %>
+        <% end %>
+
+        <% if actions? %>
+          <div class="grid grid-cols-1 gap-4 <%= action_columns %>">
+            <% actions.each do |action| %>
+              <%= link_to action.path,
+                    class: "group flex flex-col gap-2 rounded-md border border-border p-5 hover:bg-info-container transition-colors no-underline",
+                    data: {turbo_frame: navigate_frame} do %>
+                <span class="text-label-md font-medium text-foreground"><%= action.label %></span>
+                <span class="text-body-sm text-muted-foreground"><%= action.description %></span>
+              <% end %>
+            <% end %>
+          </div>
+        <% end %>
+      </div>
+    <% end %>
+  <% end %>
+</div>

@@ -1,0 +1,7 @@
+<%= render Ui::UnsavedNoticeComponent.new %>
+<button type="submit" form="<%= form_id %>" class="btn btn-primary btn-sm"
+        <%= tag.attributes(data: submit_data) %>>
+  <%= submit_label %>
+</button>
+<%= link_to t("factorin_library.cancel"), cancel_url, class: "btn btn-secondary btn-sm", data: cancel_data %>
+<%= extra %>

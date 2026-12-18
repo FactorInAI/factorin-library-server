@@ -1,0 +1,9 @@
+/* This server's stylesheet: Tailwind, its two plugins, and the library
+   engine's sources, which hold the design tokens, both themes and every
+   component rule its pages use. The engine's entry is imported by its path in
+   this repository, where the engine sits beside this host. */
+@import "tailwindcss";
+@plugin "@tailwindcss/forms";
+@plugin "@tailwindcss/typography";
+
+@import "../../../../engines/factorin_library/app/assets/tailwind/factorin_library/engine.css";

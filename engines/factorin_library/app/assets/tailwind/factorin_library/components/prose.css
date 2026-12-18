@@ -1,0 +1,28 @@
+/* Markdown rendered into `.prose` takes the app's heading scale, not Tailwind
+   Typography's. The plugin sizes and weights h1-h4 from a scale of its own
+   (h1 at 36px and weight 800), and it lives in the utilities layer, which
+   outranks typography.css in components however specific that file is.
+
+   `revert-layer` hands each property back to the layer below, so a prose
+   heading gets exactly what typography.css gives every heading, with no
+   second copy of the values to drift. Color and margins stay the plugin's.
+
+   Imported into the utilities layer (application.css): from any lower layer,
+   revert-layer would have nothing to revert past. */
+.prose :where(h1, h2, h3, h4, h5, h6):not(:where([class~="not-prose"], [class~="not-prose"] *)) {
+  font-size: revert-layer;
+  font-weight: revert-layer;
+  line-height: revert-layer;
+  letter-spacing: revert-layer;
+}
+
+/* Code blocks are ink on muted, the same ground as inline code, not the
+   plugin's light-on-dark slab. Its own variables are the override point; the
+   invert pair is set to the same tokens because dark:prose-invert swaps to
+   it, and the tokens already change with the theme. */
+.prose {
+  --tw-prose-pre-bg: var(--color-muted);
+  --tw-prose-pre-code: var(--color-foreground);
+  --tw-prose-invert-pre-bg: var(--color-muted);
+  --tw-prose-invert-pre-code: var(--color-foreground);
+}

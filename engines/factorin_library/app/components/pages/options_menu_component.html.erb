@@ -1,0 +1,122 @@
+<div data-controller="content-item-options" data-content-item-options-url-value="<%= update_url %>" class="relative inline-flex items-center gap-x-1.5 text-left">
+
+  <%# One button, not a split one. There is one action here — open the menu — so there is one target and no
+      divider. A divider says the two halves do different things, which is what
+      a split button's two halves actually do. %>
+  <button type="button"
+          data-action="content-item-options#toggle"
+          data-content-item-options-target="trigger"
+          aria-haspopup="menu"
+          aria-expanded="false"
+          aria-label="<%= aria_label %>"
+          class="btn btn-sm btn-secondary gap-x-2">
+    <% if read_only? && !annotatable? %>
+      <%# The same word the tree and the library's lists use — and only where
+          it is the whole truth. A row whose metadata is the person's has real
+          options, so a lock beside a button offering to change them is one of
+          the two lying. A mirror root and a row nested under it answer
+          this the same way. %>
+      <%= render Ui::IconComponent.new(:lock, class: "text-muted-foreground") %>
+      <span data-content-item-options-target="label"><%= Ui::StatusBadgeComponent::LABELS[:read_only] %></span>
+    <% else %>
+      <span data-content-item-options-target="label"><%= t("factorin_library.pages.options_menu.options") %></span>
+    <% end %>
+    <%= render Ui::IconComponent.new(:caret_down, class: "text-muted-foreground") %>
+  </button>
+
+  <%# Dropdown options panel %>
+  <div data-content-item-options-target="options"
+       role="menu"
+       aria-label="<%= aria_label %>"
+       class="hidden absolute right-0 top-full z-10 mt-2 w-72 origin-top-left divide-y divide-border overflow-hidden rounded-sm bg-card shadow-floating ring-1 ring-border focus:outline-none">
+    <%# The copy row is clipboard_controller's: one behavior for every copy
+        affordance. This controller only closes the panel once "Copied" has shown. %>
+    <% unless %i[skill attachment folder].include?(kind) %>
+      <div role="button"
+          data-controller="clipboard"
+          data-clipboard-text="<%= markdown_source %>"
+          data-action="click->content-item-options#closeAfterCopy"
+          class="<%= ROW_CLASSES %>">
+        <div class="flex items-center gap-x-2">
+          <span data-clipboard-icon="idle"><%= render Ui::IconComponent.new(:copy, class: ROW_ICON_CLASSES) %></span>
+          <span class="hidden" data-clipboard-icon="copied"><%= render Ui::IconComponent.new(:check, class: "text-success") %></span>
+          <p class="font-medium" data-clipboard-label><%= t("factorin_library.pages.options_menu.copy_markdown") %></p>
+        </div>
+      </div>
+    <% end %>
+
+    <% if download_url.present? %>
+      <%= link_to download_url, role: "button", class: ROW_LINK_CLASSES, data: { turbo: "false" } do %>
+        <div class="flex items-center gap-x-2">
+          <%= render Ui::IconComponent.new(:download_simple, class: ROW_ICON_CLASSES) %>
+          <span><%= download_label %></span>
+        </div>
+      <% end %>
+    <% end %>
+
+    <% if bundle_download_url.present? %>
+      <%= link_to bundle_download_url, role: "button", class: ROW_LINK_CLASSES, data: { turbo: "false" } do %>
+        <div class="flex items-center gap-x-2">
+          <%= render Ui::IconComponent.new(:file_zip, class: ROW_ICON_CLASSES) %>
+          <span><%= t("factorin_library.pages.options_menu.download_with_skills") %></span>
+        </div>
+      <% end %>
+    <% end %>
+
+    <% if view_url.present? %>
+      <%= link_to view_url, role: "button", target: "_blank", rel: "noopener", class: ROW_LINK_CLASSES, data: { turbo: "false" } do %>
+        <div class="flex items-center gap-x-2">
+          <%= render Ui::IconComponent.new(:arrow_square_out, class: ROW_ICON_CLASSES) %>
+          <span><%= t("factorin_library.pages.options_menu.view_in_browser") %></span>
+        </div>
+      <% end %>
+    <% end %>
+
+    <% if print_url.present? %>
+      <%# Prints in a frame on this page rather than a tab (print_frame_controller.js). %>
+      <%= link_to print_url, role: "button", target: "_blank", rel: "noopener", class: ROW_LINK_CLASSES,
+            data: { turbo: "false", controller: "print-frame", action: "print-frame#print content-item-options#dismiss" } do %>
+        <div class="flex items-center gap-x-2">
+          <%= render Ui::IconComponent.new(:printer, class: ROW_ICON_CLASSES) %>
+          <span><%= t("factorin_library.pages.options_menu.print") %></span>
+        </div>
+      <% end %>
+    <% end %>
+
+    <% convert_options.each do |option| %>
+      <%# A PATCH link, not a form: the row sits inside the menu panel and a
+          nested <form> would break the panel's markup. %>
+      <%= link_to option[:path], data: {turbo_method: :patch},
+          class: ROW_LINK_CLASSES do %>
+        <div class="flex items-center gap-x-2">
+          <%= render Ui::IconComponent.new(:arrows_left_right, class: ROW_ICON_CLASSES) %>
+          <p class="font-medium"><%= option[:label] %></p>
+        </div>
+      <% end %>
+    <% end %>
+
+    <% if restore_url.present? %>
+      <%= link_to restore_url, role: "button", class: ROW_LINK_CLASSES, data: {turbo_frame: "_top"} do %>
+        <div class="flex items-center gap-x-2">
+          <%= render Ui::IconComponent.new(:clock, class: ROW_ICON_CLASSES) %>
+          <span><%= t("factorin_library.pages.options_menu.restore") %></span>
+        </div>
+      <% end %>
+    <% end %>
+
+    <% if show_delete? %>
+      <%= link_to delete_url, data: {turbo_method: :delete, turbo_confirm: delete_confirm},
+          class: "#{ROW_LINK_CLASSES} text-danger" do %>
+        <div class="flex items-center gap-x-2">
+          <%= render Ui::IconComponent.new(:trash, class: "text-danger") %>
+          <p class="font-medium"><%= t("factorin_library.pages.options_menu.delete") %></p>
+        </div>
+      <% end %>
+    <% end %>
+
+    <% extra_rows.each do |row| %>
+      <%= row %>
+    <% end %>
+  </div>
+
+</div>

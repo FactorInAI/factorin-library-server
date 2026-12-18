@@ -1,0 +1,10 @@
+<% content_for :title, t("factorin_library.skill_files.edit_title", skill: @skill.label, file: @file_form.filename) %>
+
+<%= render Skills::FileEditPageComponent.new(
+    skill: @skill,
+    file_form: @file_form,
+    mode: @mode,
+    editable_as_text: @editable_as_text,
+    renameable: @renameable,
+    navigate_frame: @navigate_frame,
+    stale: @stale) %>

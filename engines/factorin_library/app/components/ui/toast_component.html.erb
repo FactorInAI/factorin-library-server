@@ -1,0 +1,27 @@
+<%= tag.aside class: "toast", role: "alert", aria: {live: "assertive", atomic: "true"},
+      data: {controller: "toast", toast_dismiss_after_value: dismiss_after} do %>
+  <section>
+    <header>
+      <%= render Ui::IconComponent.new(icon_name, class: "size-5 shrink-0 #{icon_classes}") %>
+      <h2><%= title %></h2>
+    </header>
+
+    <% if description.present? %>
+      <p><%= description %></p>
+    <% end %>
+
+    <% if link? %>
+      <div class="toast-action">
+        <%= link_to link_text, link_url, class: "btn btn-primary btn-outline btn-sm", data: link_data %>
+      </div>
+    <% end %>
+  </section>
+
+  <% if dismissable? %>
+    <div>
+      <button type="button" data-action="toast#dismiss" aria-label="<%= t("factorin_library.toast.dismiss") %>">
+        <%= render Ui::IconComponent.new(:x, class: "size-5 text-muted-foreground") %>
+      </button>
+    </div>
+  <% end %>
+<% end %>

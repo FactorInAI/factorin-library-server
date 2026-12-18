@@ -1,0 +1,9 @@
+<% content_for :title, current_library.name %>
+
+<%= render LibraryRoot::PageComponent.new(
+      library: current_library,
+      sections: @sections,
+      user: current_user,
+      whole: current_library_whole?,
+      admin: @admin,
+      adds: viewer_adds) %>

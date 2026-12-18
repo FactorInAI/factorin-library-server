@@ -1,0 +1,41 @@
+/* Tooltips: the div.tooltip the tooltip controller appends to the body, with
+   its rotated-square arrow. Floating UI writes the inline left and top of
+   both; the controller toggles .open on hover and focus. The ground inverts
+   the page: dark ink in light mode, pale paper in dark. */
+
+.tooltip {
+  display: none;
+  /* The starting point before Floating UI places it. */
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 9999;
+  width: max-content;
+  max-width: 50vw;
+  padding: 8px;
+  background-color: var(--color-primary);
+  color: var(--color-primary-foreground);
+  font-size: var(--text-body-sm);
+  line-height: var(--text-body-sm--line-height);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-floating);
+}
+
+.tooltip.open {
+  display: block;
+}
+
+.tooltip .arrow {
+  position: absolute;
+  width: 8px;
+  height: 8px;
+  background-color: var(--color-primary);
+  transform: rotate(45deg);
+  /* Behind the text, inside the tooltip's own stacking context. */
+  z-index: -1;
+  pointer-events: none;
+}
+
+.tooltip.tooltip-constrained {
+  max-width: 16rem;
+}

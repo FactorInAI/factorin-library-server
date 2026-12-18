@@ -1,0 +1,189 @@
+# This server's own strings: its first-run, sign-in, sign-up and password
+# pages, making a library, access tokens and the Server page. The library's pages read the engine's
+# (engines/factorin_library/config/locales).
+en:
+  sessions:
+    new:
+      title: "Log in"
+      email: "Email"
+      password: "Password"
+      submit: "Log in"
+      forgot: "Forgot your password?"
+      invalid: "That email and password do not match a login here."
+    create:
+      throttled: "Too many attempts. Try again in a few minutes."
+    destroy:
+      signed_out: "Signed out."
+  registrations:
+    new:
+      title: "Create an account"
+      description: "To join %{library}. You sign in with this email and password."
+      email: "Email"
+      name: "Name"
+      password: "Password"
+      password_confirmation: "Confirm password"
+      submit: "Create account"
+      invitation_required: "Signing up takes an invitation. Ask a library admin for one."
+      login_exists: "That email already has a login here. Log in to accept the invitation."
+  first_runs:
+    show:
+      title: "Set up your library server"
+      description: "Create the first account. It's the server's admin, and the admin of its first library."
+      name: "Your name"
+      email: "Email"
+      password: "Password"
+      password_hint: "At least %{count} characters."
+      password_confirmation: "Confirm password"
+      library_name: "Library name"
+      library_name_hint: "You can rename it later, and make more."
+      library_name_placeholder: "Acme"
+      submit: "Create account and library"
+    create:
+      welcome: "Your library is ready. Invite people from People, and connect an AI app from Access tokens."
+  passwords:
+    new:
+      title: "Reset your password"
+      description: "We'll email you a link to set a new one."
+      email: "Email"
+      submit: "Email me a link"
+    create:
+      sent: "If that email has an account here, a link to reset its password is on its way."
+    edit:
+      title: "Set a new password"
+      password: "New password"
+      password_confirmation: "Confirm new password"
+      submit: "Save password"
+      invalid: "That link has expired or was already used. Ask for a new one."
+    update:
+      reset: "Your password is saved. Log in with it."
+  passwords_mailer:
+    reset:
+      subject: "Reset your password"
+      intro: "Someone asked to reset the password for this email. If it was you, set a new one here:"
+      link: "Set a new password"
+      expires: "The link works for 15 minutes. If you didn't ask, ignore this email."
+  access_tokens:
+    index:
+      title: "Access tokens"
+      description: "A token connects an AI app, such as Claude, Codex or Cursor, to your libraries here over MCP."
+      name: "Name"
+      name_placeholder: "Claude on my laptop"
+      access: "Access"
+      access_write: "Read and write"
+      access_read: "Read only"
+      lifetime: "Expires"
+      days:
+        one: "In %{count} day"
+        other: "In %{count} days"
+      year: "In a year"
+      never: "Never"
+      submit: "Create token"
+      issued: "%{name} is ready."
+      secret: "Token"
+      mcp_url: "MCP server URL"
+      claude_code: "Claude Code"
+      copy: "Copy"
+      once: "Copy the token now. It isn't shown again."
+      unnamed: "Unnamed"
+      revoke: "Revoke"
+      revoked_on: "Revoked %{date}"
+      columns:
+        name: "Name"
+        access: "Access"
+        created: "Created"
+        expires: "Expires"
+        actions: "Actions"
+    create:
+      default_name: "Access token"
+    destroy:
+      revoked: "Token revoked."
+  servers:
+    show:
+      title: "Server"
+      description: "How this server is configured. Each setting comes from an environment variable: change it and restart the server."
+      set_by: "Set by %{variable}"
+      labels:
+        host: "Host"
+        mcp: "MCP server URL"
+        ssl: "Connections"
+        mail: "Email delivery"
+        mail_from: "Email sender"
+        storage: "Attachment storage"
+        github: "GitHub token"
+        cloud_ads: "Cloud ads"
+        source: "Source"
+      values:
+        mail_off: "Off: invitations and password resets aren't emailed"
+        disk: "Disk"
+        github_on: "Set: mirrors of private repositories sync"
+        github_off: "Not set: only public repositories mirror"
+        shown: "Shown"
+        hidden: "Hidden"
+  header:
+    access_tokens: "Access tokens"
+    server: "Server"
+  library_switcher:
+    new_library: "New library"
+  libraries:
+    new:
+      title: "Create a library"
+      description: "A library holds your notes, prompts and skills. You'll be its admin, and you can rename it later."
+      name: "Name"
+      submit: "Create library"
+    create:
+      created: "%{library} is ready."
+  # What this server says about the hosted edition, and only here (CloudAds).
+  # %{cloud} is its name. Silenced with HIDE_FACTORIN_CLOUD_ADS.
+  cloud_ads:
+    document_import:
+      title:
+        one: "Stored as a file"
+        other: "Stored as files"
+      message:
+        one: "%{names} was stored as a file. %{cloud} imports Word documents and PDFs as notes."
+        other: "%{names} were stored as files. %{cloud} imports Word documents and PDFs as notes."
+    note_form:
+      title: "Import Word documents and PDFs as notes"
+      message: "Here a Word document or a PDF is stored as a file. On %{cloud}, the note form makes a note of it beside the file, images included, so it can be read in the editor and searched."
+      link: "%{cloud}"
+    mirror_write:
+      switch: "Save changes to GitHub"
+      switch_title: "A mirror is read-only on this server"
+      title: "Writable GitHub mirrors"
+      message: "A mirror is read-only on this server. On %{cloud}, a change made to it from any app is saved to its repository. Export this library from its settings and import it there: each mirror is added again from GitHub."
+      link: "%{cloud}"
+    prompt_run:
+      title: "Run it in the background"
+      message: "On the Agents plan of %{cloud}, an agent runs this prompt on its own, with no AI app open, and saves what it makes to your library."
+      link: "The Agents plan"
+    chatgpt:
+      title: "Connect ChatGPT"
+      message: "ChatGPT connects by signing in, not with a token. On %{cloud}, ChatGPT, Claude and every other AI app connect to your library by signing in."
+      link: "%{cloud}"
+    team_usage:
+      title: "See how your team's agents use this library"
+      message: "On %{cloud}, see what your team's agents read and write: which notes, prompts and skills are used most, by whom, and through which AI app."
+      link: "%{cloud}"
+    private_mirrors:
+      title: "Mirror private repositories"
+      message: "This server has no GitHub token, so it mirrors public repositories only. %{help} or upgrade to %{cloud} and connect your GitHub account."
+      help: "Add a GitHub token"
+      no_token: "This server has no GitHub token, so it mirrors public repositories only."
+      link: "%{cloud}"
+    invitation_email:
+      title: "Send invitations by email"
+      message: "This server sends no email, so you copy each invitation's link and send it yourself. %{help} or upgrade to %{cloud}, which emails every invitation."
+      help: "Add an email provider"
+      link: "%{cloud}"
+    move_library:
+      title: "Move this library to %{cloud}"
+      message: "Export this library, then import the ZIP there: every file comes along, and each mirror is added again from GitHub."
+      link: "%{cloud}"
+    hosting:
+      title: "Hosting done for you"
+      message: "%{cloud} is this library with no server to look after: high availability, redundancy, everything in a private network behind a firewall, and every update applied for you."
+      link: "%{cloud}"
+    integrations:
+      title: "Connect what it calls"
+      message: "On %{cloud}, an agent following this skill reaches the APIs and accounts it requires, such as GitHub, Google and Notion, on your own keys or on credit."
+      link: "%{cloud}"

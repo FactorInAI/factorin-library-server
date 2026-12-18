@@ -1,0 +1,3 @@
+<% content_for :title, @note.name %>
+
+<%= render "content_items/page", facade: @note, form_object: @note_form, kind: :note %>

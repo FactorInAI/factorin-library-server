@@ -1,0 +1,9 @@
+<div class="h-full flex flex-col items-center justify-center text-muted-foreground p-8 gap-3">
+  <%= render Ui::IconComponent.new(:file_text, class: "text-display-lg") %>
+  <div class="text-center">
+    <p class="text-body-md mt-1"><%= t("factorin_library.files.unpreviewable.message") %></p>
+  </div>
+  <% if download_url %>
+    <%= link_to t("factorin_library.files.unpreviewable.download"), download_url, class: "btn btn-secondary btn-sm", data: { turbo: false } %>
+  <% end %>
+</div>

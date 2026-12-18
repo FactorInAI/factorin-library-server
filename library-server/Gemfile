@@ -1,0 +1,61 @@
+# The library server's own dependency manifest. It names the library core's
+# engine and what this host needs, and nothing else. Turbo, Stimulus, import
+# maps and ViewComponent come with the engine's web layer, which names them
+# itself.
+source "https://rubygems.org"
+
+ruby file: "../.ruby-version"
+
+gem "railties", "8.1.4.1"
+gem "activerecord", "8.1.4.1"
+gem "activejob", "8.1.4.1"
+# The stream that keeps the library's tree current (LibraryTreeBroadcaster).
+gem "actioncable", "8.1.4.1"
+gem "pg", "~> 1.7"
+# Refuses a migration that would lock a busy table (MIT).
+gem "strong_migrations", "~> 3.0"
+
+# Durable jobs: a mirror's sync, a version's diff and an invitation's email
+# are rows in this server's own database, run by a supervisor inside the web
+# server (config/puma.rb) or on its own (bin/jobs), and the nightly mirror
+# sync is a recurring task (config/recurring.yml). MIT.
+gem "solid_queue", "~> 1.7"
+
+# The web server a deployed image runs (config/puma.rb).
+gem "puma", "8.1.2"
+
+# The asset pipeline that serves the engine's stylesheet, scripts, fonts and
+# mark, and the build that writes the stylesheet (app/assets/tailwind).
+gem "propshaft", "~> 1.0"
+gem "tailwindcss-rails", "~> 4.0"
+
+# A login's password (User, has_secure_password), for the sign-in page.
+gem "bcrypt", "~> 3.1.7"
+
+# The library core.
+gem "factorin_library", path: "../engines/factorin_library"
+
+# The MCP endpoint's protocol, pinned. The engine asks only for a range.
+gem "mcp", "1.11.0"
+
+# Attachments in an S3-compatible store (FACTORIN_STORAGE=s3): AWS, R2,
+# MinIO and the rest. Optional, so a server that keeps attachments on disk
+# installs none of it: `bundle config set --local with s3` to add it. The
+# engine's S3 adapter names this gem when it is missing.
+group :s3, optional: true do
+  gem "aws-sdk-s3", "~> 1.245"
+end
+
+group :test do
+  gem "minitest", "~> 6.0"
+  # Minitest's stub, which the engine's tests use.
+  gem "minitest-mock"
+  # The engine's component tests assert with Capybara's matchers
+  # (assert_selector), which ViewComponent's test helpers include when the gem
+  # is there.
+  gem "capybara", ">= 3.39"
+  # The one browser test (test/system): a page that signs in, opens a note and
+  # edits it, which no request test can do, since only a browser runs the
+  # import map.
+  gem "selenium-webdriver", ">= 4.20.1"
+end

@@ -1,0 +1,177 @@
+<%# THE INDENT RULE HANGS FROM THE CARET that opened the folder, so the caret
+    points straight down at it. `ms-[15px]` is arithmetic, not a step on the
+    spacing scale: a parent's caret points 16px into its content box — 8px of
+    the row's `px-2`, 2px of the caret's own `ms-0.5`, then half its 12px box
+    (`folder_icon`) — and the children start at that same content box, so the
+    1px rule is drawn in the pixel just short of 16, where the glyph's point
+    reads.
+
+    The rule's 1px and the 15 make a level 16px. Change the caret's box or
+    margin and change this, or every level shifts.
+
+    Nodes hidden inside collapsed folders name their Stimulus controllers in
+    data-deferred-controller, so Stimulus skips them on page load;
+    sidebar_nav_controller promotes them to data-controller when their parent
+    <details> opens.
+
+    Extras a tree adds travel in the node: row_classes on this element,
+    badges after the kind's, and trailing after those (NodeComponent). %>
+<div
+  class="relative <%= folder? ? 'file-browser-folder' : 'file-browser-file' %> <%= row_classes %> <%= is_root? ? '' : 'ms-[15px] border-s border-s-border' %>"
+  <% if node_dom_id.present? %>id="<%= node_dom_id %>"<% end %>
+  <% if node[:item_path].present? %>data-item-path="<%= node[:item_path] %>"<% end %>
+  <% if folder? %> data-folder-key="<%= folder_key %>"<% end %>
+  <% if draggable? %>
+    data-draggable="true"
+    data-content-item-id="<%= draggable_data[:content_item_id] %>"
+    data-content-item-type="<%= draggable_data[:content_item_type] %>"
+    data-directory-path="<%= draggable_data[:directory_path] %>"<% end %>
+  <% if context_menu_data %>
+    <% if initially_visible %>data-controller="context-menu"<% else %>data-deferred-controller="context-menu"<% end %>
+    data-action="contextmenu->context-menu#showMenu"
+    data-context-menu-items-value='<%= context_menu_data.to_json %>'<% end %>>
+  <% if folder? %>
+    <div class="[details:not([open])~*_&]:hidden <%= draggable? ? 'drag-handle' : '' %>">
+      <%# Folder node: the row, then the <details> that holds whether the folder
+          is open, then its children.
+
+          The row sits OUTSIDE the <details>, and the <details> draws nothing.
+          The row holds two controls — the caret opens the folder where it is,
+          the name opens its page — and inside a <summary> both would be
+          interactive content inside interactive content: browsers report it,
+          a screen reader hears one control, and Chrome lets the summary's
+          toggle win over the link.
+          So <details> keeps the state alone, where every `details[open] ~ …`
+          rule and sidebar_nav, which opens and closes it, read it, and the
+          caret is a button that says what it controls (aria-expanded, kept
+          in step by file-browser#connect).
+
+          The root never collapses, and its label goes to the library's own
+          page: a visit, not a frame (file-browser#rootRow). A folder with no
+          path is all toggle. %>
+      <div
+        class="file-browser-folder-row"
+        data-controller="file-browser"
+        data-action="click->file-browser#<%= is_root? ? "rootRow" : "folderRow" %>">
+        <%# Two targets in one row, and the split is the whole point: the caret
+            opens the folder where it is, the name opens the folder's page.
+            file-browser-node marks the row the sidebar highlights and clears.
+
+            Both carry `relative z-10`, and only they do. The drop overlay
+            below is a sibling that covers this row — that is what makes a
+            collapsed folder something you can drop onto — so anything meant
+            to be *clicked* has to sit above it. Raising the two targets
+            rather than the whole row leaves the badge, the padding and the
+            empty space after the name where they were: still a drop target,
+            still toggling on click. %>
+        <%# px-2 and rounded-sm so the "you are here" highlight has the same
+            breathing room and the same corners a selected file's does — it is
+            painted on this element, and without them the caret and the kind
+            badge sit hard against its edge. %>
+        <div
+          class="<%= link_classes %> px-2 rounded-sm <%= "file-browser-node" if has_path? %>"
+          <% if context_menu_data %>
+            <% if initially_visible %>data-controller="context-menu"<% else %>data-deferred-controller="context-menu"<% end %>
+            data-action="contextmenu->context-menu#showMenu"
+            data-context-menu-items-value='<%= context_menu_data.to_json %>'<% end %>>
+          <% if is_root? %>
+            <span class="inline-flex shrink-0 <%= folder_icon %> <%= folder_icon_classes %> relative z-10" data-caret aria-hidden="true"><%= render Ui::IconComponent.new(:caret_down, class: "size-full") %></span>
+          <% else %>
+            <button type="button" class="inline-flex shrink-0 cursor-pointer <%= folder_icon %> <%= folder_icon_classes %> relative z-10" data-caret aria-expanded="<%= should_open? %>" aria-label="<%= display_label %>"><%= render Ui::IconComponent.new(:caret_down, class: "size-full") %></button>
+          <% end %>
+          <% if has_path? %>
+            <%# data-turbo-frame does two jobs, both the ones a file link uses
+                it for: it tells file-browser#folderRow which frame to open
+                the folder in, and it makes Turbo's prefetch observer send the
+                Turbo-Frame header on hover so the server answers with the
+                lean frame layout rather than the whole page. %>
+            <%= link_to display_label, node[:path],
+                  class: "truncate min-w-0 flex-1 no-underline text-inherit relative z-10",
+                  data: {turbo_frame: link_target_frame} %>
+          <% else %>
+            <span class="truncate min-w-0 flex-1">
+              <%= display_label %>
+              <% if should_show_child_count? %>
+                <span class="font-normal text-disabled-foreground">(<%= child_count %>)</span>
+              <% end %>
+            </span>
+          <% end %>
+          <%= render Ui::KindBadgeComponent.new(label: kind_badge) %>
+          <%# Only the mirror itself, and after the kind badge: what it is
+              first, where it comes from second. Renders nothing for every
+              other folder. %>
+          <%= render Ui::KindBadgeComponent.new(label: mirror_badge, tone: :neutral) %>
+          <% badges.each do |badge| %>
+            <%= render Ui::KindBadgeComponent.new(label: badge[:label], tone: badge[:tone] || :neutral) %>
+          <% end %>
+          <%# A linked folder can still report state after its name: what the
+              tree that built the node put there. %>
+          <%= trailing.respond_to?(:render_in) ? render(trailing) : trailing %>
+        </div>
+      </div>
+      <details class="hidden" <% if should_open? %>open<% end %>></details>
+
+      <%# Droppable container OUTSIDE details so it's always accessible. It is
+          also where the folder says what the viewer may not do to the files
+          directly in it (file_refusals), which their own rows do not say. %>
+      <% if has_children? || droppable_data %>
+        <div
+          class="cursor-pointer [details[open]~&]:-mt-6 [details[open]~&]:pt-6 [details:not([open])~&]:absolute [details:not([open])~&]:inset-0"
+          <% if file_refusals.any? %>data-file-refusals="<%= file_refusals.to_json %>"<% end %>
+          <% if children_area_controllers.present? %><% if initially_visible %>data-controller="<%= children_area_controllers %>"<% else %>data-deferred-controller="<%= children_area_controllers %>"<% end %><% end %>
+          <% unless is_root? %>
+            data-action="click->file-browser#toggle"
+          <% end %>
+          <% if droppable? %>
+            <% config = droppable_data %>
+            <% if is_root? %> data-droppable-root="true"<% end %>
+            <% if config[:dom_id] %>id="<%= config[:dom_id] %>"<% end %>
+            data-droppable-kind-value="<%= config[:kind] %>"
+            data-droppable-accept-value="<%= config[:accept] %>"
+            data-droppable-payload-value="<%= html_escape(config[:payload].to_json) %>"
+          <% end %>>
+          <% if has_children? %>
+            <% node[:children].each do |child| %>
+              <%= render FileBrowser::NodeComponent.new(
+                node: child,
+                resolver: resolver,
+                draggable: draggable,
+                context_menu_enabled: context_menu_enabled,
+                link_target_frame: link_target_frame,
+                navigate_frame: navigate_frame,
+                initially_visible: child_initially_visible,
+                key_path: child_key_path
+              ) %>
+            <% end %>
+          <% end %>
+        </div>
+      <% end %>
+    </div>
+  <% else %>
+    <%# File node %>
+    <div
+      class="file-browser-node flex items-center px-2 rounded-sm [details:not([open])~*_&]:hidden <%= draggable? ? 'drag-handle' : '' %>"
+      <% if initially_visible %>data-controller="file-browser"<% else %>data-deferred-controller="file-browser"<% end %>>
+      <%# turbo_frame tells Turbo's prefetch observer to include the Turbo-Frame header on
+          hover-prefetch requests so the server returns the lean turbo_frame layout (~2 KB)
+          instead of the full page (~7 MB). selectFile still handles the actual click. %>
+      <%= link_to node[:path], class: link_classes,
+            data: {
+              action: "click->file-browser#selectFile",
+              turbo_frame: link_target_frame,
+              "file-browser-path-param": node[:path],
+              "file-browser-target-frame-param": link_target_frame
+            } do %>
+        <span class="me-1.5 flex-shrink-0"><%= render icon %></span>
+        <span class="truncate min-w-0 flex-1">
+          <%= display_label %>
+        </span>
+        <%= render Ui::KindBadgeComponent.new(label: kind_badge) %>
+        <% badges.each do |badge| %>
+          <%= render Ui::KindBadgeComponent.new(label: badge[:label], tone: badge[:tone] || :neutral) %>
+        <% end %>
+        <%= trailing.respond_to?(:render_in) ? render(trailing) : trailing %>
+      <% end %>
+    </div>
+  <% end %>
+</div>

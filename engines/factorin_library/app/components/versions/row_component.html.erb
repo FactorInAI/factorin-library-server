@@ -1,0 +1,80 @@
+<%= render Ui::FeedRowComponent.new do |row| %>
+  <% row.with_leading do %>
+    <% base_badge_classes = "inline-flex h-7 min-w-7 items-center justify-center rounded-full px-1.5 font-mono text-label-sm font-medium ring-1 ring-inset" %>
+    <% if rollbackable? %>
+      <%= render Ui::PopoverComponent.new do |popover| %>
+        <% popover.with_popover_trigger do %>
+          <span class="<%= base_badge_classes %> bg-info-container text-info ring-ring cursor-pointer transition-colors"
+                title="<%= t("factorin_library.versions.roll_back_to", number: version.version_number) %>"><%= t("factorin_library.versions.number", number: version.version_number) %></span>
+        <% end %>
+        <% popover.with_popover_content do %>
+          <div class="space-y-2">
+            <p class="text-body-sm text-muted-foreground">
+              <%= t("factorin_library.versions.row.rollback_hint_html", number: version.version_number) %>
+            </p>
+            <%= button_to t("factorin_library.versions.roll_back_here"),
+                  rollback_path,
+                  method: :post,
+                  class: "btn btn-secondary btn-xs w-full",
+                  data: {
+                    turbo_confirm: t("factorin_library.versions.row.rollback_confirm", number: version.version_number)
+                  } %>
+          </div>
+        <% end %>
+      <% end %>
+    <% else %>
+      <span class="<%= base_badge_classes %> bg-muted text-muted-foreground ring-border"><%= t("factorin_library.versions.number", number: version.version_number) %></span>
+    <% end %>
+  <% end %>
+
+  <% row.with_title do %>
+    <span class="inline-flex min-w-0 flex-wrap items-center gap-2">
+      <span><%= t("factorin_library.versions.verb_via", verb: verb) %></span>
+      <%= render Versions::SourceBadgeComponent.new(record: version, variant: "badge") %>
+    </span>
+  <% end %>
+
+  <% row.with_subtitle do %>
+    <% if attribution? %>
+      <%= attribution %>
+    <% elsif version.user.present? %>
+      <span class="inline-flex min-w-0 items-center gap-1.5">
+        <%= render Ui::AvatarComponent.new(user: version.user, size: :sm) %>
+        <span class="truncate"><%= t("factorin_library.versions.by", name: helpers.person_name(version.user)) %></span>
+        <% if (rolled_back_from = rolled_back_from_version_number) %>
+          <span class="text-disabled-foreground"><%= t("factorin_library.versions.row.rolled_back_to_html", number: rolled_back_from) %></span>
+        <% end %>
+      </span>
+    <% else %>
+      <span class="text-disabled-foreground"><%= t("factorin_library.versions.system") %></span>
+    <% end %>
+  <% end %>
+
+  <% if version.message.present? %>
+    <% row.with_note { version.message } %>
+  <% end %>
+
+  <% if version.user.present? && attribution? %>
+    <% row.with_detail do %>
+      <span class="inline-flex items-center gap-1.5">
+        <%= render Ui::AvatarComponent.new(user: version.user, size: :xs) %>
+        <span><%= t("factorin_library.versions.by", name: helpers.person_name(version.user)) %></span>
+      </span>
+    <% end %>
+  <% end %>
+
+  <% row.with_actions do %>
+    <% if version.diff.present? %>
+      <button type="button"
+         class="btn btn-secondary btn-xs"
+         data-action="resource-viewer#fetchDiff"
+         data-resource-viewer-diff-url-param="<%= diff_path %>">
+        <%= t("factorin_library.versions.view_changes") %>
+      </button>
+    <% end %>
+  <% end %>
+
+  <% row.with_timestamp do %>
+    <%= render Ui::RelativeTimeComponent.new(at: version.created_at) %>
+  <% end %>
+<% end %>

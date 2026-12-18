@@ -1,0 +1,13 @@
+<p><%= t("factorin_library.invitation_mail.greeting", name: @invitation.name) %></p>
+
+<p>
+  <% if @inviter %>
+    <%= t("factorin_library.invitation_mail.invited_html", inviter: @inviter, library: @library.name) %>
+  <% else %>
+    <%= t("factorin_library.invitation_mail.invited_anonymous_html", library: @library.name) %>
+  <% end %>
+</p>
+
+<p><%= link_to t("factorin_library.invitation_mail.accept"), @url %></p>
+
+<p><%= t("factorin_library.invitation_mail.expires", days: LibraryInvitation::EXPIRES_IN.in_days.to_i) %></p>

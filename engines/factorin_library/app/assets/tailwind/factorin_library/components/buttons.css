@@ -1,0 +1,276 @@
+/* Buttons: the .btn box, its colorways, sizes, split and shell groups, and
+   the round icon shape. A .btn sets ground, ink and border together, so a
+   colorway is always a class here rather than color utilities in markup.
+   Every colorway is a single class plus a pseudo-class, which makes source
+   order the tiebreaker: keep the order below. */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  white-space: nowrap;
+  /* A .btn on an <a> drops the prose link underline. */
+  text-decoration: none;
+  border-radius: var(--radius-sm);
+  font-weight: var(--font-weight-medium);
+  font-size: var(--text-label-md);
+  line-height: var(--text-label-md--line-height);
+  /* The same token .form-control reads, so a field and a button line up. */
+  height: var(--control-height);
+  padding-inline: calc(var(--spacing) * 6);
+  box-shadow: none;
+
+  &:hover,
+  &:focus {
+    cursor: pointer;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 60%;
+    cursor: not-allowed;
+  }
+
+  /* A size utility on the svg itself still wins: this is the components layer. */
+  & svg {
+    width: 16px;
+    height: 16px;
+  }
+}
+
+/* Colorways */
+
+/* Secondary is the default look. Its :disabled:hover is three selectors deep,
+   so it also holds the card ground under the cursor for any disabled colorway
+   that does not restate its own. */
+.btn,
+.btn-secondary {
+  background-color: var(--color-card);
+  color: var(--color-foreground);
+  border: 1px solid var(--color-border);
+
+  &:hover {
+    background-color: var(--color-muted);
+  }
+
+  &:disabled:hover {
+    background-color: var(--color-card);
+  }
+}
+
+.btn-primary {
+  background-color: var(--color-primary);
+  color: var(--color-primary-foreground);
+  border: 1px solid var(--color-primary);
+
+  &:hover {
+    background-color: var(--color-foreground);
+    border-color: var(--color-foreground);
+  }
+
+  &:disabled:hover {
+    background-color: var(--color-primary);
+    border-color: var(--color-primary);
+  }
+}
+
+/* The one solid signal button. */
+.btn-danger {
+  background-color: var(--color-danger-solid);
+  color: var(--color-signal-foreground);
+  border: 1px solid var(--color-danger-solid);
+
+  &:hover {
+    background-color: color-mix(in oklab, var(--color-danger-solid) 80%, var(--color-primary));
+    border-color: color-mix(in oklab, var(--color-danger-solid) 80%, var(--color-primary));
+  }
+
+  &:focus-visible {
+    outline-color: var(--color-danger);
+  }
+}
+
+/* Outline only: success never fills. */
+.btn-success {
+  background-color: transparent;
+  color: var(--color-success);
+  border: 1px solid var(--color-success);
+
+  &:hover {
+    background-color: var(--color-success-container);
+  }
+
+  &:focus-visible {
+    outline-color: var(--color-success);
+  }
+}
+
+/* Chrome: no ground or hairline until the cursor arrives. */
+.btn-link,
+.btn-ghost,
+.btn-tertiary {
+  background-color: transparent;
+  color: var(--color-foreground);
+  border: 1px solid transparent;
+
+  &:hover {
+    background-color: var(--color-muted);
+  }
+
+  &:disabled:hover {
+    background-color: transparent;
+  }
+}
+
+/* Quiet at rest, destructive under the cursor. */
+.btn-ghost.btn-danger,
+.btn-link.btn-danger {
+  background-color: transparent;
+  color: var(--color-muted-foreground);
+  border-color: transparent;
+
+  &:hover {
+    background-color: var(--color-danger-container);
+    color: var(--color-danger);
+  }
+}
+
+/* A modifier: empties the colorway's ground and keeps its border and ink. */
+.btn-outline {
+  background-color: transparent;
+
+  &:hover {
+    background-color: var(--color-muted);
+  }
+}
+
+.btn-primary.btn-outline {
+  color: var(--color-primary);
+
+  &:hover {
+    background-color: var(--color-primary);
+    color: var(--color-primary-foreground);
+  }
+}
+
+.btn-danger.btn-outline {
+  color: var(--color-danger);
+  border-color: var(--color-danger);
+
+  &:hover {
+    background-color: var(--color-danger-container);
+  }
+}
+
+/* Sizes, after the colorways */
+
+.btn-xs {
+  font-size: var(--text-label-sm);
+  height: calc(var(--spacing) * 6);
+  padding-inline: calc(var(--spacing) * 2);
+}
+
+.btn-small,
+.btn-sm {
+  height: var(--control-height-sm);
+  padding-inline: calc(var(--spacing) * 4);
+}
+
+.btn-large,
+.btn-lg {
+  font-size: var(--text-body-lg);
+  height: var(--control-height-lg);
+  padding-inline: calc(var(--spacing) * 8);
+}
+
+.btn-xl {
+  font-size: var(--text-body-lg);
+  height: calc(var(--spacing) * 14);
+  padding-inline: calc(var(--spacing) * 10);
+}
+
+/* Groups */
+
+/* A button-shaped container for two inert halves: the .btn's height, corner,
+   hairline and ground, without its padding or its hover. Two classes, so its
+   padding beats any size class wherever that is written. */
+.btn.btn-shell {
+  justify-content: stretch;
+  padding-inline: 0;
+  gap: 0;
+  cursor: default;
+  overflow: hidden;
+
+  &:hover {
+    background-color: var(--color-card);
+  }
+}
+
+/* Two whole buttons acting as one control. */
+.btn-split {
+  display: inline-flex;
+  align-items: stretch;
+
+  /* button_to wraps its button in a form; let the button sit in the row. */
+  & > form {
+    display: contents;
+  }
+}
+
+.btn.btn-split-action {
+  border-start-end-radius: 0;
+  border-end-end-radius: 0;
+}
+
+.btn.btn-split-toggle {
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+  /* Overlap the two hairlines into one seam. */
+  margin-inline-start: -1px;
+  padding-inline: calc(var(--spacing) * 3);
+  /* Mixed from the ink, so the seam shows on any colorway's ground. */
+  border-inline-start-color: color-mix(in oklab, currentColor 25%, transparent);
+}
+
+/* Shapes */
+
+/* After the sizes, so its padding beats theirs; the height still comes from
+   the size class. */
+.btn-icon {
+  padding: 8px;
+  border-radius: 9999px;
+
+  &.btn-xs {
+    padding: 4px;
+  }
+
+  &.btn-sm {
+    padding: 10px;
+  }
+
+  &.btn-lg {
+    padding: 12px;
+  }
+
+  &.btn-xl {
+    padding: 14px;
+  }
+
+  /* Later than .btn svg at the same specificity, so it wins. */
+  & svg {
+    width: 24px;
+    height: 24px;
+  }
+}
+
+.btn-block,
+.btn-expanded {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}

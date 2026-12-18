@@ -1,0 +1,38 @@
+<div class="<%= container_classes %>">
+  <%# No level class: an <h1> is a page title and the element rule already names
+      that level — display-lg. %>
+  <div class="flex items-center gap-3 min-w-0">
+    <% if prefix? %>
+      <%# The mark keeps its size whatever the title does; a flex row would
+          otherwise squeeze it to a sliver before it truncated the title. %>
+      <div class="shrink-0"><%= prefix %></div>
+    <% end %>
+    <div class="min-w-0">
+      <% if prehead? %>
+        <p class="text-body-sm italic text-muted-foreground"><%= prehead %></p>
+      <% end %>
+      <h1 class="flex items-center gap-3 min-w-0">
+        <% if parent %>
+          <%# Quiet at rest, underlined on hover: the header breadcrumb's own
+              link contract, at the h1's size because it is part
+              of the h1. The separator fades rather than shrinks. %>
+          <%= link_to parent[:label], parent[:path], class: "shrink-0 no-underline hover:underline" %>
+          <span class="shrink-0 opacity-50" aria-hidden="true">/</span>
+        <% end %>
+        <span class="truncate"><%= @title %></span>
+        <% if suffix? %>
+          <%= suffix %>
+        <% end %>
+      </h1>
+      <% if subhead? %>
+        <p class="flex flex-wrap items-center gap-2 text-body-sm text-muted-foreground"><%= subhead %></p>
+      <% end %>
+    </div>
+  </div>
+
+  <% if actions? %>
+    <div class="flex flex-wrap gap-2 sm:shrink-0">
+      <%= actions %>
+    </div>
+  <% end %>
+</div>

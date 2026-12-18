@@ -1,0 +1,33 @@
+<%# The folders someone holds a role on, one row each: a folder picked from a
+    filterable list and the role on it, removed with its ×, added with "Add
+    folder" (folder_grants_controller.js). A member's form and an
+    invitation's draw it (Members::FormComponent, Invitations::FormComponent),
+    and both post the rows as `scope[grants][index]`, which
+    LibraryGrantEditor.rows reads, and `scope[grants_drawn]`, which says the
+    form carried them, so no rows is no folders (PostedGrants).
+
+    scope:    the form's param key, "membership" or "invitation".
+    library:  the library whose folders are offered.
+    rows:     [{"folder_id", "role"}], what is held or was just posted. %>
+<% folders = library.folders.active.order(:path).map { {id: it.id, label: it.path} } %>
+<% roles = LibraryRole::GRANTABLE.map { |role| [t("library_memberships.role_names.#{role}"), role] } %>
+<fieldset class="form-group" data-controller="folder-grants" data-folder-grants>
+  <legend class="form-label"><%= t("factorin_library.folder_grants.folders") %></legend>
+  <%= hidden_field_tag "#{scope}[grants_drawn]", "1", id: nil %>
+  <% if folders.any? %>
+    <ul class="flex flex-col gap-2 list-none" data-folder-grants-target="list">
+      <% rows.each_with_index do |row, index| %>
+        <%= render "members/grant_row", scope: scope, index: index, folders: folders, roles: roles, folder_id: row["folder_id"], role: row["role"] %>
+      <% end %>
+    </ul>
+    <template data-folder-grants-target="template">
+      <%= render "members/grant_row", scope: scope, index: "NEW_ROW", folders: folders, roles: roles, folder_id: nil, role: LibraryGrantEditor::DEFAULT_ROLE %>
+    </template>
+    <button type="button" class="mt-2 btn btn-secondary btn-sm" data-action="folder-grants#add" data-add-folder-grant>
+      <%= render Ui::IconComponent.new(:plus) %> <%= t("factorin_library.folder_grants.add") %>
+    </button>
+    <p class="form-hint"><%= t("factorin_library.folder_grants.hint") %></p>
+  <% else %>
+    <p class="form-hint"><%= t("factorin_library.folder_grants.empty") %></p>
+  <% end %>
+</fieldset>

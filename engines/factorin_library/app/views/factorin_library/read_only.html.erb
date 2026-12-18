@@ -1,0 +1,4 @@
+<%# What a form is replaced by in a library closed to writes (ReadOnlyGuard). %>
+<% page = FactorinLibrary::ReadOnlyPageComponent.new(library: current_library) %>
+<% content_for :title, page.title %>
+<%= render page %>

@@ -1,0 +1,6 @@
+<%# The words the engine's scripts write into the page, in this locale: the
+    factorin_library.js subtree as JSON, read by factorin_library/i18n. Ahead
+    of the import map, so a module can read it as it loads. The engine's head
+    draws it, and so does any head of a host's that loads the engine's
+    scripts without it. %>
+<%= tag.script(ScriptStrings.json, type: "application/json", id: ScriptStrings::ELEMENT_ID) %>

@@ -1,0 +1,13 @@
+<details data-controller="collapsible" class="group <%= container_classes %>">
+  <summary data-action="click->collapsible#toggle"
+           class="list-none flex items-center justify-between gap-3 cursor-pointer select-none [&::-webkit-details-marker]:hidden">
+    <span class="subhead-label my-2"><%= label %></span>
+    <span class="flex-1 group-open:hidden"><%= summary %></span>
+    <span class="text-label-sm action-link font-medium group-open:hidden"><%= edit_label %></span>
+    <span class="hidden text-label-sm action-link font-medium group-open:inline"><%= done_label %></span>
+  </summary>
+
+  <div data-collapsible-target="content" class="transition-[height] duration-200 ease-in-out">
+    <%= editor %>
+  </div>
+</details>

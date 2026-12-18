@@ -1,0 +1,38 @@
+<%# The zone is inset from the panel it fills, so it reads as a drop target
+    inside the page rather than a dashed outline drawn around the page. %>
+<div class="<%= container_classes %>"
+     data-controller="file-drop"
+     data-file-drop-multiple-value="<%= multiple? %>"
+     data-action="<%= drag_actions %>">
+
+  <%# Never `required`: the input is sr-only, and Chrome refuses to submit a
+      form whose invalid control cannot be focused — without saying why, and
+      without firing the submit event the upload listens for. Nothing staged is
+      reported by upload_progress_controller instead. %>
+  <%= file_field_tag input_name, id: input_id, accept: accept, multiple: multiple?,
+        class: "sr-only", data: input_data %>
+  <% if directory? %>
+    <%# A second input, directory-only: webkitdirectory is what fills each
+        file's webkitRelativePath, and nothing else does. %>
+    <%= file_field_tag directory_input_name, id: directory_input_id, multiple: true,
+          webkitdirectory: "", directory: "", class: "sr-only", data: directory_input_data %>
+  <% end %>
+
+  <%# A label rather than a div: clicking anywhere in the zone opens the picker,
+      with no JS and nothing for a person who is not dragging to go looking for. %>
+  <label for="<%= input_id %>"
+         data-file-drop-target="zone"
+         class="drop-target-standing flex-1 min-h-0 flex flex-col items-center justify-center gap-3 p-8 text-center cursor-pointer">
+    <%= render Ui::IconComponent.new(:arrow_line_down, class: "text-headline-lg text-disabled-foreground") %>
+    <span class="text-body-md text-muted-foreground" data-file-drop-target="idle"><%= hint %></span>
+    <span class="text-body-md font-mono text-foreground" data-file-drop-target="staged" hidden></span>
+  </label>
+  <% if directory? %>
+    <%# Outside the label, so a click here opens the directory picker and not
+        the file picker the label is for. %>
+    <p class="mt-2 text-center text-body-sm text-muted-foreground">
+      <%= t("factorin_library.ui.drop_zone.or_choose_folder_html",
+            folder: tag.label(t("factorin_library.ui.drop_zone.choose_folder"), for: directory_input_id, class: "action-link cursor-pointer")) %>
+    </p>
+  <% end %>
+</div>

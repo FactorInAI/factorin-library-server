@@ -1,0 +1,5 @@
+<% content_for :title, t("factorin_library.members.title") %>
+<% content_for :frame_target, "_top" %>
+
+<%= render Members::ListComponent.new(library: current_library, memberships: @memberships, invitations: @invitations,
+      viewer: current_user, admin: @admin, switchable: @switchable) %>

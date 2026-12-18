@@ -1,0 +1,200 @@
+<%# A host's subscription, ahead of the page (live_updates). %>
+<%= live_updates if live_updates? %>
+<% content_for :turbo_cache_control, "no-cache" %>
+
+<%# The page keeps unsaved text in the browser even while it reads (the
+    unsaved-text controller); a host's controllers join it on the wrapper. %>
+<% data = live_updates? ? live_updates.data.dup : {} %>
+<% data[:controller] = ["unsaved-text", data[:controller]].compact.join(" ") %>
+<% data[:unsaved_text_storage_key_value] = storage_key %>
+<%= tag.div class: "flex flex-col flex-1 min-h-0 h-full", data: data do %>
+
+  <%= render Pages::PathBarComponent.new(file_path: file_path, folder: true, kind: (skill? ? "skill" : nil),
+        item: folder) do |bar| %>
+    <% bar.with_actions do %>
+      <div class="flex items-center gap-0.5">
+        <% if new_record? %>
+          <button type="submit" form="folder_form" class="btn btn-primary btn-sm"><%= submit_label %></button>
+          <%= link_to t("factorin_library.cancel"), cancel_path, class: "btn btn-secondary btn-sm",
+                data: {turbo: true, turbo_frame: "main_content"} %>
+        <% elsif edit_offered? %>
+          <% if readonly? %>
+            <%# What is under a mirror is edited upstream, so the fields the
+                repository owns stay readonly inside the form. Edit is still
+                offered where something on the page is the person's: the
+                row's own name, place and license at a mirror's root, and
+                anywhere a section with something to edit. %>
+            <%= link_to t("factorin_library.pages.edit"), edit_path, class: "btn btn-secondary btn-sm",
+                  data: {turbo: true, turbo_frame: "main_content"} %>
+          <% else %>
+            <%= render Ui::UnsavedNoticeComponent.new %>
+            <button type="submit" form="folder_form" class="btn btn-primary btn-sm"><%= t("factorin_library.folders.save") %></button>
+            <%= link_to t("factorin_library.cancel"), cancel_path, class: "btn btn-secondary btn-sm",
+                  data: {turbo: true, turbo_frame: "main_content",
+                         action: "click->unsaved-text#discardDraft"} %>
+          <% end %>
+        <% end %>
+
+        <%# The options menu is for a member whose role reaches the whole library; a custom member downloads the same tree. %>
+        <% if !new_record? && member? && readonly? %>
+          <%= render Pages::OptionsMenuComponent.new(
+              editable: viewer_editable?,
+              annotatable: annotatable?,
+              facade: skill || folder,
+              kind: skill? ? :skill : :folder,
+              user: user,
+              update_url: form_url,
+              download_url: download_url,
+              download_label: download_label,
+              delete_url: skill? ? helpers.library_path(skill) : form_url,
+              restore_url: restore_url,
+              archivable: archivable?) %>
+        <% elsif !new_record? && !member? %>
+          <%= link_to download_label, download_url,
+              class: "btn btn-secondary btn-sm",
+              data: {turbo: false} %>
+        <% end %>
+      </div>
+    <% end %>
+  <% end %>
+
+  <% main_pane = capture do %>
+    <%= render Ui::ScrollPaneComponent.new do |pane| %>
+      <% pane.with_pane_content do %>
+        <%= form_with(url: form_url, method: form_method, scope: form_scope, id: "folder_form",
+              class: "flex flex-col h-full",
+              data: {action: "submit->unsaved-text#clearDraft"}) do |form| %>
+
+          <%# A host's notices, above the name. %>
+          <% if notices? %>
+            <div class="px-8 pt-4 space-y-3">
+              <% notices.each do |notice| %><%= notice %><% end %>
+            </div>
+          <% end %>
+
+          <%# The heading is the name, and the name is the folder's — for a skill
+              as much as for a folder. The AgentSkills spec, the plugin
+              marketplace and every installer key on that name, so a second,
+              prettier one would only be a thing to keep in step with it. %>
+          <%= render Pages::NameComponent.new(
+            form: form, field: :name, heading: t("factorin_library.folders.name"),
+            value: form_object.name, readonly: !editing? || !placeable?) do |component| %>
+            <% component.with_prefix do %><%= main_tab %><% end %>
+          <% end %>
+
+          <%# No accordion. A note hides its properties behind one because the
+              body is the page and they are beside the point; a folder has no
+              body, so these fields *are* the page. %>
+          <div>
+            <%# Where the folder sits. A picker rather than only drag-and-drop:
+                the tree is not always the fastest way to say "over there", and
+                on a touch screen it is not always a way at all. %>
+            <%= render Folders::PlaceFieldComponent.new(
+              form: form, library: library, value: form_object.folder_id,
+              exclude: folder, readonly: !editing? || !placeable?,
+                    member: member?, viewer: user) %>
+
+            <%# The row's, like the name and the place beside it: editable at
+                a mirror's root, skill or not, and inherited read-only below it. %>
+            <%= render Folders::LicenseFieldComponent.new(
+              form: form, value: form_object.license, readonly: !editing?,
+              inherited_from: inherited_license_from) %>
+
+            <% if skill? %>
+              <%= render Pages::PropertyTextComponent.new(
+                form: form, field: :description, label: t("factorin_library.folders.description"),
+                value: form_object.description, required: true,
+                readonly: !content_editing?, placeholder: t("factorin_library.folders.description_placeholder")) %>
+            <% end %>
+
+            <%# The git section, for any folder — a skill's as much as a plain
+                one, because a skill is a folder and the repository is the
+                folder's provenance. %>
+            <% section_classes = "px-8 py-4 shrink-0 border-b border-border" %>
+            <% if making_mirror? %>
+              <%# Where the mirror comes from, written once, here. %>
+              <%= render Mirrors::SourceComponent.new(
+                mirror: folder,
+                form: form,
+                library: library,
+                user: user,
+                container_classes: section_classes) %>
+            <% elsif mirror? %>
+              <%= render Mirrors::SourceComponent.new(
+                mirror: folder,
+                form: (form if editing?),
+                library: library,
+                user: user,
+                sync_path: sync_path,
+                refresh_url: library_path,
+                refresh_frame: "main_content",
+                can_sync: member?,
+                container_classes: section_classes) %>
+            <% elsif (mirror = synced_from_mirror) %>
+              <div class="<%= section_classes %>">
+                <label class="subhead-label block"><%= t("factorin_library.folders.synced_from_github") %></label>
+                <p class="text-body-md mt-1">
+                  <% mirror_link = link_to mirror.name, helpers.library_path(mirror), class: "action-link", data: {turbo_frame: "main_content"} %>
+                  <% if mirror.git_source.synced? %>
+                    <%= t("factorin_library.folders.part_of_at_html", mirror: mirror_link,
+                          sha: tag.span(mirror.git_source.short_head_commit_sha, class: "font-mono"),
+                          repo: mirror.git_source.github_slug, ref: mirror.git_source.ref) %>
+                  <% else %>
+                    <%= t("factorin_library.folders.part_of_unsynced_html", mirror: mirror_link) %>
+                  <% end %>
+                </p>
+                <p class="text-body-sm text-muted-foreground mt-1">
+                  <%= mirror_saved_to(mirror) || t("factorin_library.folders.edit_upstream") %>
+                </p>
+              </div>
+            <% end %>
+
+            <%# A host's sections (property_sections). %>
+            <% property_sections.each do |section| %>
+              <%= render section.for(form, readonly?) %>
+            <% end %>
+
+            <%# The links under the folder that name nothing, from what the
+                viewer reaches; nothing when there are none. %>
+            <% if readonly? %>
+              <%# A skill is what a link to its SKILL.md names. %>
+              <% if skill? %>
+                <%= render ContentItems::BacklinksComponent.new(item: folder, user: user) %>
+              <% end %>
+              <%= render Folders::BrokenLinksComponent.new(folder: folder, user: user) %>
+            <% end %>
+
+          </div>
+        <% end %>
+      <% end %>
+    <% end %>
+  <% end %>
+
+  <% if tabbed? %>
+    <%= render Pages::TabsComponent.new(item: folder, main_label: main_tab, storage_key: "#{storage_key}-tabs",
+          user: user, access: access) do |tabs| %>
+      <% tabs.with_main do %><%= main_pane %><% end %>
+      <% if histories? %>
+        <% tabs.with_history do %>
+          <% if skill %>
+            <%# The skill as a unit: every row pins the whole tree. A file's own
+                history stays on the file's page. %>
+            <%= render Versions::SkillHistoryComponent.new(skill: skill, editable: viewer_editable?, lazy: true) %>
+          <% else %>
+            <%# A plain folder is a place, not a document. The tab is here because
+                the bar reads the same everywhere, and it says why it is empty
+                rather than leaving a person to wonder where their versions went. %>
+            <div class="p-6">
+              <%= render Ui::EmptyStateComponent.new(
+                    variant: :panel,
+                    message: t("factorin_library.folders.no_versions"),
+                    description: t("factorin_library.folders.no_versions_description")) %>
+            </div>
+          <% end %>
+        <% end %>
+      <% end %>
+    <% end %>
+  <% else %>
+    <%= main_pane %>
+  <% end %>
+<% end %>

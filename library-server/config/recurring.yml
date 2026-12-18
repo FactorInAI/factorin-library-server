@@ -1,0 +1,17 @@
+# What Solid Queue runs on a schedule, in the server's own process
+# (config/queue.yml's dispatcher). The time is the server's.
+#
+# sync_mirrors: every mirror that asked to be kept in sync is pulled nightly,
+# one SyncFolderJob each (the engine's SyncMirrorsJob). A server running no
+# Solid Queue schedules `bin/rails mirrors:sync` from cron instead (README.md).
+#
+# clear_finished_jobs: a finished job's row is kept a day, then removed, so
+# the queue's tables stay the size of a day's work.
+production:
+  sync_mirrors:
+    class: SyncMirrorsJob
+    queue: default
+    schedule: every day at 4am
+  clear_finished_jobs:
+    command: "SolidQueue::Job.clear_finished_in_batches(sleep_between_batches: 0.3)"
+    schedule: every hour at minute 12

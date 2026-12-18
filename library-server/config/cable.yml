@@ -1,0 +1,14 @@
+# Action Cable, which keeps a library's tree current as the library changes
+# (LibraryTreeBroadcaster). The async adapter runs inside the server's own
+# process and needs nothing beside it, so every browser connected to this one
+# process hears every change; a server run as several processes needs a shared
+# adapter (Solid Cable, Redis) instead. Without one at all the tree is right
+# on the next navigation.
+development:
+  adapter: async
+
+test:
+  adapter: test
+
+production:
+  adapter: async

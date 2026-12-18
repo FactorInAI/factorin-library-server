@@ -1,0 +1,38 @@
+<% library = @invitation.library %>
+<% inviter = @invitation.invited_by&.then { person_name(it) } %>
+<% content_for :title, t("factorin_library.invitations.show_title", library: library.name) %>
+
+<%# A page, not a pane: accepting lands in the library joined, at its own
+    address. %>
+<% content_for :frame_target, "_top" %>
+<div class="flex justify-center px-4 pt-12 pb-16" data-invitation-page>
+  <div class="w-full max-w-md text-center">
+    <h1><%= t("factorin_library.invitations.show_title", library: library.name) %></h1>
+
+    <p class="mt-6 text-body-md">
+      <% if inviter %>
+        <%= t("factorin_library.invitations.invited_by_html", inviter: inviter, library: library.name) %>
+      <% else %>
+        <%= t("factorin_library.invitations.invited_html", library: library.name) %>
+      <% end %>
+    </p>
+
+    <% if current_user %>
+      <p class="mt-2 text-body-sm text-muted-foreground"><%= t("factorin_library.invitations.signed_in_as", email: current_user.email) %></p>
+      <div class="mt-8 flex gap-3 justify-center">
+        <%= button_to t("factorin_library.invitations.accept"), accept_invitation_path(@invitation), class: "btn btn-primary" %>
+        <%= button_to t("factorin_library.invitations.decline"), invitation_path(@invitation), method: :delete,
+              class: "btn btn-secondary", data: {turbo_confirm: t("factorin_library.invitations.decline_confirm", library: library.name)} %>
+      </div>
+    <% else %>
+      <%# Signing in comes back here (InvitationsController#sign_in); a new
+          login is made where the host routes `signup`, carrying the token. %>
+      <div class="mt-8 flex gap-3 justify-center">
+        <% if main_app.respond_to?(:signup_path) %>
+          <%= link_to t("factorin_library.invitations.sign_up"), main_app.signup_path(invitation: @invitation.token), class: "btn btn-primary" %>
+        <% end %>
+        <%= link_to t("factorin_library.invitations.sign_in"), sign_in_invitation_path(@invitation), class: "btn btn-secondary" %>
+      </div>
+    <% end %>
+  </div>
+</div>

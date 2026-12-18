@@ -1,0 +1,89 @@
+<% content_for :title, t(".title") %>
+<div class="p-6 max-w-3xl" data-access-tokens>
+  <%= render Ui::PageHeaderComponent.new(title: t(".title")) %>
+  <p class="text-body-md text-muted-foreground"><%= t(".description") %></p>
+  <div class="mt-4"><%= render CloudAdComponent.new(ad: CloudAds.ad(:chatgpt)) %></div>
+
+  <% if @secret %>
+    <div class="mt-6 rounded-md border border-border bg-card p-4 space-y-4" data-issued-token>
+      <p class="text-body-md font-medium"><%= t(".issued", name: @issued.name) %></p>
+      <div class="form-group">
+        <label for="issued-secret"><%= t(".secret") %></label>
+        <div class="flex gap-2">
+          <input id="issued-secret" type="text" readonly autocomplete="off" value="<%= @secret %>" class="form-control font-mono">
+          <button type="button" class="btn btn-secondary" data-controller="clipboard" data-clipboard-target="#issued-secret"><%= t(".copy") %></button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="mcp-url"><%= t(".mcp_url") %></label>
+        <div class="flex gap-2">
+          <input id="mcp-url" type="text" readonly autocomplete="off" value="<%= mcp_url %>" class="form-control font-mono">
+          <button type="button" class="btn btn-secondary" data-controller="clipboard" data-clipboard-target="#mcp-url"><%= t(".copy") %></button>
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="claude-code"><%= t(".claude_code") %></label>
+        <div class="flex gap-2">
+          <input id="claude-code" type="text" readonly autocomplete="off" value="<%= "claude mcp add --transport http factorin #{mcp_url} --header \"Authorization: Bearer #{@secret}\"" %>" class="form-control font-mono">
+          <button type="button" class="btn btn-secondary" data-controller="clipboard" data-clipboard-target="#claude-code"><%= t(".copy") %></button>
+        </div>
+      </div>
+      <p class="text-label-md text-muted-foreground"><%= t(".once") %></p>
+    </div>
+  <% end %>
+
+  <%= form_with url: access_tokens_path, class: "mt-6 grid gap-4 sm:grid-cols-[1fr_auto_auto_auto] sm:items-end [&_.form-group]:mb-0" do |form| %>
+    <div class="form-group">
+      <%= form.label :name, t(".name") %>
+      <%= form.text_field :name, placeholder: t(".name_placeholder"), class: "form-control" %>
+    </div>
+    <div class="form-group">
+      <%= form.label :access, t(".access") %>
+      <%= form.select :access, [[t(".access_write"), "write"], [t(".access_read"), "read"]], {}, class: "form-control" %>
+    </div>
+    <div class="form-group">
+      <%= form.label :lifetime, t(".lifetime") %>
+      <%= form.select :lifetime, [[t(".days", count: 30), "30"], [t(".days", count: 90), "90"], [t(".year"), "365"], [t(".never"), "never"]], {selected: "365"}, class: "form-control" %>
+    </div>
+    <%= form.submit t(".submit"), class: "btn btn-primary" %>
+  <% end %>
+
+  <% if @tokens.any? %>
+    <div class="mt-8 overflow-x-auto">
+      <table class="w-full">
+        <thead>
+          <tr class="text-left text-label-md text-muted-foreground">
+            <th class="p-3 font-medium"><%= t(".columns.name") %></th>
+            <th class="p-3 font-medium"><%= t(".columns.access") %></th>
+            <th class="p-3 font-medium"><%= t(".columns.created") %></th>
+            <th class="p-3 font-medium"><%= t(".columns.expires") %></th>
+            <th class="p-3"><span class="sr-only"><%= t(".columns.actions") %></span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% @tokens.each do |token| %>
+            <tr class="border-t border-border" data-token="<%= token.id %>">
+              <td class="p-3 text-body-md"><%= token.name.presence || t(".unnamed") %></td>
+              <td class="p-3 text-body-md"><%= token.scopes.all? { it.end_with?(":read") } ? t(".access_read") : t(".access_write") %></td>
+              <td class="p-3 text-body-md"><%= l(token.created_at.to_date, format: :long) %></td>
+              <td class="p-3 text-body-md">
+                <% if token.revoked_at %>
+                  <%= t(".revoked_on", date: l(token.revoked_at.to_date, format: :long)) %>
+                <% elsif token.expires_at.nil? %>
+                  <%= t(".never") %>
+                <% else %>
+                  <%= l(token.expires_at.to_date, format: :long) %>
+                <% end %>
+              </td>
+              <td class="p-3 text-right">
+                <% if token.live? %>
+                  <%= button_to t(".revoke"), access_token_path(token), method: :delete, class: "btn btn-secondary btn-sm" %>
+                <% end %>
+              </td>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% end %>
+</div>

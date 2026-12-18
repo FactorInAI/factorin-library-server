@@ -1,0 +1,46 @@
+<div class="cm-full-height h-full relative">
+  <%# Fill the container with the gutter background to avoid awkward empty space when editor is full height %>
+  <div class="absolute inset-0 w-10 bg-card border-r border-border"></div>
+
+  <div
+    data-controller="codemirror-editor<%= " dictation" if dictation? %>"
+    data-codemirror-editor-readonly-value="<%= readonly ? 'true' : 'false' %>"
+    data-codemirror-editor-language-value="<%= language %>"
+    <% unless readonly %>
+    data-unsaved-text-target="editor"
+    <% end %>
+    class="codemirror-editor-container relative">
+
+    <%# Hidden textarea for form submission %>
+    <%= form.text_area field_name,
+        value: value,
+        id: textarea_id,
+        data: { codemirror_editor_target: "hidden" },
+        class: "hidden",
+        aria_hidden: "true" %>
+
+    <% if dictation? %>
+      <%# Pinned to the pane's top right as the text scrolls under it, taking
+          no height of its own. Hidden until dictation_controller.js finds the
+          browser can recognize speech on this device. The 2 of space is a
+          translate, not `top-2`: a sticky offset applies only once the pane
+          scrolls, so at rest it would sit flush against the top. %>
+      <div class="sticky top-0 z-10 h-0 translate-y-2 flex items-start justify-end gap-2 pr-2">
+        <span hidden data-dictation-target="status" aria-live="polite"
+              class="max-w-xs truncate rounded-sm bg-card px-2 py-1 text-body-sm text-muted-foreground shadow-floating ring-1 ring-border"></span>
+        <%# The status beside it says it is listening, for as long as it is. %>
+        <button type="button" hidden aria-pressed="false" aria-label="<%= t("factorin_library.ui.code_editor.dictate") %>"
+                data-dictation-target="button" data-action="dictation#toggle"
+                data-controller="tooltip" data-tooltip-content-value="<%= t("factorin_library.ui.code_editor.dictate") %>"
+                class="btn btn-secondary btn-icon btn-sm">
+          <%= render Ui::IconComponent.new(:microphone) %>
+        </button>
+      </div>
+    <% end %>
+
+    <%# CodeMirror mounts here %>
+    <div data-codemirror-editor-target="editor"></div>
+
+  </div>
+
+</div>

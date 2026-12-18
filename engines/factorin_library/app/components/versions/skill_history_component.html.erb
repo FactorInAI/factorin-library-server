@@ -1,0 +1,79 @@
+<% if lazy? %>
+<%= lazy_frame %>
+<% else %>
+<%= turbo_frame_tag frame_id, target: "_top" do %>
+<%= render Ui::FeedComponent.new(bare: continuation?, empty_message: t("factorin_library.versions.skill_history.empty")) do |feed| %>
+  <% versions.each do |version| %>
+    <% feed.with_row do %>
+      <%= render Ui::FeedRowComponent.new do |row| %>
+        <% row.with_leading do %>
+          <% base_badge_classes = "inline-flex h-7 min-w-7 items-center justify-center rounded-full px-1.5 font-mono text-label-sm font-medium ring-1 ring-inset" %>
+          <% if rollbackable?(version) %>
+            <%= render Ui::PopoverComponent.new do |popover| %>
+              <% popover.with_popover_trigger do %>
+                <span class="<%= base_badge_classes %> bg-info-container text-info ring-ring cursor-pointer transition-colors"
+                      title="<%= t("factorin_library.versions.roll_back_to", number: version.version_number) %>"><%= t("factorin_library.versions.number", number: version.version_number) %></span>
+              <% end %>
+              <% popover.with_popover_content do %>
+                <div class="space-y-2">
+                  <p class="text-body-sm text-muted-foreground">
+                    <%= t("factorin_library.versions.skill_history.rollback_hint_html", number: version.version_number) %>
+                  </p>
+                  <%= button_to t("factorin_library.versions.roll_back_here"),
+                        rollback_path(version),
+                        method: :post,
+                        class: "btn btn-secondary btn-xs w-full",
+                        data: {
+                          turbo_confirm: t("factorin_library.versions.skill_history.rollback_confirm", number: version.version_number)
+                        } %>
+                </div>
+              <% end %>
+            <% end %>
+          <% else %>
+            <span class="<%= base_badge_classes %> bg-card text-muted-foreground ring-border"
+                  title="<%= current?(version) ? t("factorin_library.versions.skill_history.current_version") : t("factorin_library.versions.number", number: version.version_number) %>"><%= t("factorin_library.versions.number", number: version.version_number) %></span>
+          <% end %>
+        <% end %>
+
+        <% row.with_title do %>
+          <span class="inline-flex min-w-0 flex-wrap items-center gap-2">
+            <span><%= t("factorin_library.versions.verb_via", verb: verb(version)) %></span>
+            <%= render Versions::SourceBadgeComponent.new(record: version, variant: "badge") %>
+            <% if version.git_synced? %>
+              <% if (url = commit_url(version)) %>
+                <%= link_to version.short_git_head_commit_sha, url, target: "_blank", rel: "noopener noreferrer",
+                  class: "action-link font-mono text-body-sm" %>
+              <% else %>
+                <span class="font-mono text-body-sm text-muted-foreground"><%= version.short_git_head_commit_sha %></span>
+              <% end %>
+            <% end %>
+          </span>
+        <% end %>
+
+        <% row.with_subtitle do %>
+          <% if (attributed = attribution(version)) %>
+            <%= attributed %>
+          <% elsif version.user.present? %>
+            <span class="inline-flex min-w-0 items-center gap-1.5">
+              <%= render Ui::AvatarComponent.new(user: version.user, size: :sm) %>
+              <span class="truncate"><%= t("factorin_library.versions.by", name: helpers.person_name(version.user)) %></span>
+            </span>
+          <% else %>
+            <span class="text-disabled-foreground"><%= t("factorin_library.versions.system") %></span>
+          <% end %>
+        <% end %>
+
+        <% row.with_detail do %>
+          <span><%= t("factorin_library.versions.skill_history.files", count: file_count(version)) %></span>
+        <% end %>
+
+        <% row.with_timestamp do %>
+          <%= render Ui::RelativeTimeComponent.new(at: version.created_at) %>
+        <% end %>
+      <% end %>
+    <% end %>
+  <% end %>
+  <% feed.with_continuation { older_frame } if older? %>
+<% end %>
+<% end %>
+<% end %>

@@ -1,0 +1,13 @@
+<%# A page asked for by a Turbo frame: the frame and the page, without the
+    frame around it. A frame that is the page's main content also tells the
+    browser the page's new title (the update_meta stream action), and carries
+    the page's messages. %>
+<%= turbo_frame_tag @turbo_frame do %>
+  <% if @turbo_frame == "main_content" %>
+    <turbo-stream action="update_meta">
+      <template><%= page_title(content_for(:title)) %></template>
+    </turbo-stream>
+  <% end %>
+  <%= yield %>
+  <%= render "factorin_library/flash" %>
+<% end %>

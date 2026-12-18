@@ -1,0 +1,49 @@
+<div
+  class="<%= container_classes %> px-8 py-4 shrink-0 border-b border-border"
+  <% unless readonly %> data-controller="directory-selector"<% end %>>
+  <label class="subhead-label" <% unless readonly %>for="<%= form.field_id(field, :select) %>"<% end %>>
+    <%= t("factorin_library.files.directory_field.label") %>
+  </label>
+  <% if readonly %>
+    <div class="flex items-center gap-1 text-label-md font-mono font-medium text-disabled-foreground">
+      <%= render Ui::IconComponent.new(:folder_open) %>
+      <div class="flex-1 truncate"><%= [nil, ""].include?(value) ? t("factorin_library.files.directory_field.root") : value %></div>
+    </div>
+  <% else %>
+    <%# Hidden field is the actual submitted value %>
+    <%= form.hidden_field field, value: value, data: { directory_selector_target: "hidden" } %>
+
+    <%# Select mode — shown when a known directory is chosen %>
+    <div data-directory-selector-target="selectContainer"
+        data-action="listbox:select->directory-selector#change"
+        class="<%= 'hidden' if custom? %>">
+      <%= render Ui::ListboxComponent.new(
+            name: nil,
+            id: form.field_id(field, :select),
+            selected_id: select_value.to_s,
+            searchable: all_options.size > 8,
+            options: [{id: "", label: t("factorin_library.files.directory_field.root"), muted: true}] +
+              all_options.map { |dir| {id: dir, label: dir} } +
+              [{id: "__custom__", label: t("factorin_library.files.directory_field.new_folder")}]) %>
+    </div>
+
+    <%# Custom input mode — styled identically to the filename input, hidden until activated %>
+    <div data-directory-selector-target="customContainer"
+        class="<%= 'hidden' unless custom? %>">
+      <input type="text"
+            id="<%= form.field_id(field, :custom) %>"
+            aria-label="<%= t("factorin_library.files.directory_field.new_folder_name") %>"
+            data-directory-selector-target="customInput"
+            data-action="input->directory-selector#customChanged"
+            value="<%= custom? ? value.to_s.chomp('/') : '' %>"
+            placeholder="<%= t("factorin_library.files.directory_field.new_folder_placeholder") %>"
+            autocomplete="off"
+            class="text-label-md font-mono font-medium text-foreground bg-transparent border-none outline-none focus:ring-0 p-0 placeholder:text-disabled-foreground">
+    </div>
+
+    <p class="text-body-sm text-disabled-foreground mt-1"
+      data-directory-selector-target="hint"></p>
+    <p class="text-body-sm text-danger mt-1 hidden"
+      data-directory-selector-target="error"></p>
+  <% end %>
+</div>

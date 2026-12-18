@@ -1,0 +1,48 @@
+<%= tag.div class: "relative flex flex-1 min-h-0",
+      data: {component: "browser-shell", controller: ("sidebar-toggle" if closeable)}.merge(data) do %>
+
+  <%# Left: the tree, in a column on a desk and a drawer on a phone. %>
+  <%= render FileBrowser::SidebarComponent.new(closeable: closeable, default_closed: closed) do |sidebar| %>
+    <% sidebar.with_body do %>
+      <%# sidebar-nav marks the row of the page on screen and opens its
+          folders, and goes wherever the tree goes (the phone's drawer
+          included). min-h-full, so a right-click on the empty space below the
+          tree is the library root's too. %>
+      <div class="flex-1 min-h-full" data-controller="sidebar-nav">
+        <% if tree? %>
+          <%= tree %>
+        <% elsif library %>
+          <%= turbo_frame_tag "file_browser_nav", src: helpers.library_sidebar_nav_path(library.slug) do %>
+            <%# What the sidebar shows while the tree loads. %>
+            <div class="animate-pulse p-3 space-y-2">
+              <div class="h-4 bg-muted rounded-sm w-1/4"></div>
+              <div class="h-4 bg-muted rounded-sm w-2/4"></div>
+              <div class="h-4 bg-muted rounded-sm w-3/4"></div>
+              <div class="h-4 bg-muted rounded-sm w-4/4"></div>
+              <div class="h-4 bg-muted rounded-sm w-2/4"></div>
+              <div class="h-4 bg-muted rounded-sm w-3/4"></div>
+            </div>
+          <% end %>
+        <% end %>
+      </div>
+    <% end %>
+  <% end %>
+
+  <%# Right: the page, full width on a phone and the rest of the row on a desk. %>
+  <div
+    class="flex-1 min-h-0 min-w-0 overflow-hidden flex flex-col bg-background"
+    <% if closeable %>
+      data-sidebar-toggle-target="main"
+    <% end %>>
+    <%# The frame is the page's scroll container. Every page rendered in here
+        gets scrolling from the shell and none has to arrange its own.
+        Ui::ScrollPaneComponent is for a scroll region *inside* a page (a form
+        body under a sticky path bar), not for the page itself. %>
+    <%= turbo_frame_tag frame_id,
+      src: initial_frame_src,
+      target: frame_target,
+      class: "flex-1 min-h-0 flex flex-col overflow-y-auto #{closeable ? 'ps-8 md:ps-0' : ''}" do %>
+      <%= page? ? page : placeholder %>
+    <% end %>
+  </div>
+<% end %>

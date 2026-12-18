@@ -1,0 +1,3 @@
+<% content_for :title, t("factorin_library.pages.edit_title", model: ContentItem.kind_label("note").downcase) %>
+
+<%= render "content_items/page", facade: @note, form_object: @note_form, kind: :note, readonly: !viewer_editable, stale: @stale %>

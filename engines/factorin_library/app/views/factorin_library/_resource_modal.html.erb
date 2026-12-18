@@ -1,0 +1,24 @@
+<%# The resource modal: a version's content or its diff, loaded in place
+    without leaving the page. A link targets its frame, "resource_modal", and
+    resource-viewer (on an element around both the page and this) opens it and
+    draws a diff into it. %>
+<div class="contents" data-controller="dialog">
+  <dialog class="modal modal-offset"
+          data-dialog-target="dialog"
+          data-resource-viewer-target="dialog"
+          data-action="click->dialog#backdrop">
+    <div class="relative h-full flex flex-col p-0 overflow-hidden bg-card">
+      <button type="button" data-action="dialog#close" class="absolute top-2 right-4 z-10">
+        <%= render Ui::IconComponent.new(:x, class: "size-4 text-disabled-foreground hover:text-muted-foreground") %>
+        <span class="sr-only"><%= t("factorin_library.resource_modal.close") %></span>
+      </button>
+      <%= turbo_frame_tag "resource_modal",
+            class: "flex-1 min-h-0 min-w-0 flex flex-col w-full overflow-y-auto",
+            data: {
+              resource_viewer_target: "frame",
+              action: "turbo:before-fetch-request->resource-viewer#beforeFetch"
+            } do %>
+      <% end %>
+    </div>
+  </dialog>
+</div>

@@ -1,0 +1,49 @@
+<% content_for :title, @mode == "mirror" ? t("factorin_library.folders.new.mirror_title") : t("factorin_library.folders.new.title") %>
+
+<% if @mode.present? %>
+  <%# The same page a folder has, in the state it is in before it exists. There
+      is no second, smaller form for making one. %>
+  <%= render Folders::PageComponent.new(
+    folder: @folder,
+    form_object: @folder_form,
+    library: current_library,
+    making: @mode == "mirror" ? :mirror : :folder) %>
+<% else %>
+  <%# The zone takes a directory as well as files, and a ZIP of one as well as
+      the directory itself: its shape is kept — folders as folders, files as
+      files, a folder holding SKILL.md as a skill — and what is already in the
+      destination stays. A folder also arrives empty, or as a mirror of a
+      repository that already has the shape. %>
+  <%= render NewContent::PageComponent.new(
+      heading: t("factorin_library.folders.new.title"),
+      destination_path: @parent&.path,
+      placeholder: t("factorin_library.folders.untitled"),
+      navigate_frame: @navigate_frame,
+      upload: NewContent::PageComponent::Upload.new(
+        url: library_upload_folder_path(current_library.slug),
+        field_name: "files[]",
+        accept: ContentItemUploading::ACCEPT,
+        directory: true,
+        max_file_size: AttachmentManager.max_size,
+        submit_label: t("factorin_library.folders.new.upload"),
+        hint: NewContent::PageComponent.hint(
+          accepting: t("factorin_library.folders.new.accepting"), max_bytes: AttachmentManager.max_size),
+        destination: NewContent::PageComponent::Destination.new(
+          name: :folder_id, label: t("factorin_library.folders.new.destination"),
+          hint: t("factorin_library.folders.new.destination_hint"),
+          options: @folder_options,
+          selected: @parent&.id)),
+      actions: [
+        NewContent::PageComponent::Action.new(
+          path: library_new_folder_path(current_library.slug, form: "create", folder_id: @parent&.id),
+          label: t("factorin_library.folders.new.blank"),
+          description: t("factorin_library.folders.new.blank_description")),
+        # A mirror connects the library to a repository, so the card asks the
+        # library role: a custom member making a folder inside a grant is
+        # offered a blank one and nothing else.
+        (NewContent::PageComponent::Action.new(
+          path: library_new_folder_path(current_library.slug, form: "mirror", folder_id: @parent&.id),
+          label: t("factorin_library.folders.new.mirror"),
+          description: t("factorin_library.new_content.mirror_from_github")) if library_role_writes?)
+      ].compact) %>
+<% end %>

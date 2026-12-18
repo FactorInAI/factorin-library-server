@@ -1,0 +1,42 @@
+/* The dark theme: light.css's roles at the mirrored step (N there, 1000-N
+   here). Change a role here and in light.css together. */
+:root.dark,
+.dark {
+  /* Native controls and scroll bars follow the theme. */
+  color-scheme: dark;
+
+  --background: var(--color-gray-950);
+  --foreground: var(--color-gray-200);
+  --card: var(--color-gray-900);
+  --muted: var(--color-gray-800);
+  --muted-foreground: var(--color-gray-400);
+  --disabled-foreground: var(--color-gray-600);
+
+  --border: var(--color-gray-700);
+  --input: var(--color-gray-500);
+  --ring: var(--color-blue-300);
+
+  --primary: var(--color-gray-50);
+  --primary-foreground: var(--color-gray-950);
+
+  /* Every signal ink is 300 here: the brightest step that still clears 3:1
+     for the yellow and the green on the dark ground. */
+  --danger: var(--color-red-300);
+  --danger-container: var(--color-red-950);
+  --danger-solid: var(--color-red-700);
+  --success: var(--color-green-300);
+  --success-container: var(--color-green-950);
+  --warning: var(--color-yellow-300);
+  --warning-container: var(--color-yellow-950);
+
+  /* The one container off the mirror: 950, not the 900 that mirrors light's
+     100. Tailwind's ramp is uneven at the dark end, and at 900 the blue ground
+     stands three times further off `card` than the other signals' containers
+     do; at 950 it sits among them and its ink gains contrast. */
+  --info: var(--color-blue-300);
+  --info-container: var(--color-blue-950);
+
+  --signal-foreground: var(--color-gray-50);
+
+  background-color: var(--background);
+}

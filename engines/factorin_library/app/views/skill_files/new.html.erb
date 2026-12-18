@@ -1,0 +1,31 @@
+<% content_for :title, t("factorin_library.skill_files.new_title", skill: @skill.label) %>
+
+<% if @mode == "create" %>
+  <%= render Skills::FileEditPageComponent.new(
+      skill: @skill,
+      file_form: @file_form,
+      navigate_frame: @navigate_frame) %>
+<% else %>
+  <%= render NewContent::PageComponent.new(
+      heading: t("factorin_library.skill_files.new.title"),
+      destination_path: [@skill.path, @file_form.directory.presence&.chomp("/")].compact.join("/"),
+      placeholder: Files::EditPageComponent.untitled,
+      navigate_frame: @navigate_frame,
+      upload: NewContent::PageComponent::Upload.new(
+        url: upload_skill_files_path(@skill),
+        field_name: "files[]",
+        max_file_size: AttachmentManager.max_size,
+        hint: NewContent::PageComponent.hint(
+          accepting: t("factorin_library.skill_files.new.accepting"), max_bytes: ContentVersion.max_size),
+        destination: NewContent::PageComponent::Destination.new(
+          name: :directory, label: t("factorin_library.skill_files.new.destination"),
+          hint: t("factorin_library.skill_files.new.destination_hint"),
+          options: [[t("factorin_library.skill_files.new.root"), ""]] + @existing_dirs.map { |d| [d, d] },
+          selected: @file_form.directory.to_s)),
+      actions: [
+        NewContent::PageComponent::Action.new(
+          path: new_skill_file_path(@skill, form: "create", directory: @file_form.directory),
+          label: t("factorin_library.skill_files.new.create"),
+          description: t("factorin_library.new_content.create_file"))
+      ]) %>
+<% end %>

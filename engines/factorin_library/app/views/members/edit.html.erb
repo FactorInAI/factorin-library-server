@@ -1,0 +1,23 @@
+<% user = @membership.user %>
+<% name = person_name(user) %>
+<% content_for :title, t("factorin_library.members.edit_title", name: name) %>
+<% content_for :frame_target, "_top" %>
+
+<div class="p-6">
+  <%= render Ui::PageHeaderComponent.new(title: name,
+        parent: {label: t("factorin_library.members.title"), path: library_members_path(current_library.slug)}) do |header| %>
+    <%# Nobody removes their own membership, and one the host locks is not
+        removed here (MembersController#destroy). %>
+    <% unless @membership.user_id == current_user.id || member_locked?(@membership) %>
+      <% header.with_actions do %>
+        <%= button_to t("factorin_library.members.remove"), library_member_path(current_library.slug, @membership),
+              method: :delete, class: "btn btn-danger btn-outline btn-sm",
+              data: {turbo_confirm: t("factorin_library.members.remove_confirm", name: name, library: current_library.name)} %>
+      <% end %>
+    <% end %>
+  <% end %>
+
+  <p class="mb-4 text-body-md text-muted-foreground"><%= t("factorin_library.members.edit_description", name: name, library: current_library.name) %></p>
+
+  <%= render Members::FormComponent.new(membership: @membership, grant_editor: @grant_editor, locked: member_locked?(@membership)) %>
+</div>

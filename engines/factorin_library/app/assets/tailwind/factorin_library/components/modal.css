@@ -1,0 +1,79 @@
+/* Dialogs: the native <dialog> opened with showModal(), as a centered modal
+   or a slideover from the right, with its backdrop, size modifiers and open
+   and close animations. Slideovers carry a closing attribute while they
+   animate out; the keyframes are in animation.css. */
+
+/* The page does not scroll behind an open dialog. */
+body:has(dialog[open]) {
+  overflow: hidden;
+}
+
+dialog.slideover[open] {
+  animation: slide-in-from-right 200ms ease-in-out forwards;
+}
+
+dialog.slideover[closing] {
+  pointer-events: none;
+  animation: slide-out-to-right 200ms ease-in-out forwards;
+}
+
+dialog.slideover,
+dialog.modal {
+  overscroll-behavior: contain;
+}
+
+dialog.modal {
+  width: 100%;
+  margin: auto;
+  border-radius: var(--radius-md);
+  /* A 16px gutter on every side on a phone. */
+  max-height: calc(100dvh - 32px);
+  max-width: calc(100% - 32px);
+
+  &[open] {
+    animation: fadeIn 200ms forwards;
+  }
+
+  &[closing] {
+    animation: fadeOut 200ms forwards;
+  }
+}
+
+dialog.modal::backdrop {
+  background-color: var(--color-foreground);
+  opacity: 0.5;
+}
+
+dialog.modal.modal-sm {
+  max-width: min(384px, calc(100% - 32px));
+}
+
+dialog.modal.modal-md {
+  max-width: min(448px, calc(100% - 32px));
+}
+
+dialog.modal.modal-lg {
+  max-width: min(512px, calc(100% - 32px));
+}
+
+dialog.modal.modal-full {
+  margin: 0;
+  border-radius: 0;
+  height: 100%;
+  max-height: 100%;
+  max-width: 100%;
+}
+
+/* Almost full screen: edge to edge on a phone, a floating sheet with a
+   margin of the page around it from 48rem up. */
+dialog.modal.modal-offset {
+  height: 100%;
+  border-radius: 0;
+
+  @media (width >= 48rem) {
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-floating);
+    height: calc(100% * 11 / 12);
+    width: calc(100% * 13 / 14);
+  }
+}

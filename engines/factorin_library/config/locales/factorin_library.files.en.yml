@@ -1,0 +1,96 @@
+# A file's pages: the viewer and edit page (Files::), a note's, prompt's or attachment's page (ContentItems::), a kind's listing, and the New pages of notes, prompts and attachments.
+en:
+  factorin_library:
+    files:
+      # What a file's edit page calls a file with no name yet
+      # (Files::EditPageComponent.untitled).
+      untitled_file: "Untitled file"
+      directory_field:
+        label: "Folder"
+        root: "(root)"
+        new_folder: "New folder..."
+        new_folder_name: "New folder name"
+        new_folder_placeholder: "my-folder"
+      name_field:
+        label: "File name"
+        placeholder: "example.yml"
+      edit_page:
+        create: "Create"
+        save: "Save"
+        drop_to_replace: "Drop a file here to replace it"
+      unpreviewable:
+        message: "This file type cannot be previewed in the browser."
+        download: "Download to view"
+      viewer:
+        download: "Download"
+        too_large_to_preview: "File too large to preview"
+        preview_limit: "The file is %{size}. Preview is limited to files under 10 MB."
+        too_large_to_display: "File too large to display"
+        display_limit: "The file is %{size}. Display is limited to files under %{limit}."
+        audio_unsupported: "Your browser does not support the audio element."
+        video_unsupported: "Your browser does not support the video element."
+        preview_unavailable: "Preview not available"
+        binary_file_html: "[Binary file — <a href=\"%{url}\" data-turbo=\"false\">download to view</a>]"
+        notebook_unrenderable: "Unable to render notebook"
+        notebook_in: "In [%{number}]"
+        notebook_out: "Out [%{number}]"
+      view_mode:
+        label: "View mode"
+        preview: "Preview"
+        source: "Source"
+    content_items:
+      # What an upload zone on a New page says it takes ("Drop files here…").
+      upload_accepting: "files"
+      # A New page's card that opens the editor, the kind in lowercase.
+      create_kind: "Create a %{kind}"
+      # The first tab of an attachment's page.
+      file_tab: "File"
+      added_frontmatter:
+        label: "Added frontmatter"
+      backlinks:
+        label: "Linked from"
+        empty: "No file links here."
+      page:
+        accept_ai_edits: "Accept AI edits"
+        create: "Create"
+        save: "Save"
+        download_file: "Download file"
+        download_markdown: "Download .md"
+        name: "Name"
+        properties: "Properties"
+        mirror_read_only: "This file is the repository's. Edit it upstream."
+        drop_to_replace: "Drop a file here to replace it"
+        # The name the path bar previews for one not yet named.
+        untitled: "Untitled"
+      stale_notice:
+        heading: "Changed while you were editing"
+        not_saved: "Your edits are not saved. Keep both to save yours as a copy beside it."
+        view_changes: "View changes"
+        keep_both: "Keep both"
+        replaced: "The file you opened was moved or archived, and another file is at this address now."
+        saved_by: "%{name} saved version %{version} through %{source}."
+        arrived: "Version %{version} arrived through %{source}."
+      # A kind's listing (content_items/index).
+      index:
+        title: "%{library} · %{kinds}"
+        library: "Library"
+        empty: "No %{kinds} yet."
+        filter_placeholder:
+          skill: "Find a skill…"
+          prompt: "Find a prompt…"
+          note: "Find a note…"
+          attachment: "Find an attachment…"
+    notes:
+      new:
+        destination: "Destination folder"
+        create_description: "Author a new %{kind} from scratch in the editor with a title and body."
+    prompts:
+      new:
+        destination: "Destination folder"
+        upload_hint: "Markdown becomes a %{kind}; anything else is stored as an attachment."
+        create_description: "Author a new %{kind} from scratch in the editor, with its inputs and outputs."
+    attachments:
+      edit_title: "Edit %{name}"
+      new:
+        destination: "Destination folder"
+        upload_hint: "Each file is stored as itself, under its own name; markdown becomes a note."

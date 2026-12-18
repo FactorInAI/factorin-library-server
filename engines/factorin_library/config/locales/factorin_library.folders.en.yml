@@ -1,0 +1,117 @@
+# A folder's, a skill's and a mirror's pages, and a skill's files (Folders::, Mirrors::, Skills:: and their views).
+en:
+  factorin_library:
+    folders:
+      # What the path bar calls a folder that has no name yet.
+      untitled: "Untitled folder"
+      # The tab, and the prefix before the name, on a folder's or a skill's page.
+      main_tab:
+        folder: "Folder"
+        skill: "Skill"
+      download:
+        folder: "Download folder"
+        skill: "Download skill"
+      create: "Create"
+      save: "Save"
+      name: "Name"
+      description: "Description"
+      description_placeholder: "Add a description…"
+      synced_from_github: "Synced from GitHub"
+      part_of_at_html: "Part of %{mirror}, at %{sha} (%{repo} @ %{ref})."
+      part_of_unsynced_html: "Part of %{mirror}, which has not been synced yet."
+      edit_upstream: "Files here are the repository's. Edit them upstream."
+      no_versions: "A folder keeps no versions of its own"
+      no_versions_description: "Every file in it keeps its own history, on its own page."
+      # The folder picker (Folders::PlaceFieldComponent).
+      place:
+        label: "Folder"
+        root: "(root)"
+      # The license selector (Folders::LicenseFieldComponent).
+      license:
+        label: "License"
+        inherited_from_html: "Inherited from <em>%{name}</em>"
+        inherited_hint_html: "None here means %{license}, inherited from <em>%{name}</em>. Pick one to set this folder's own."
+        custom: "Custom..."
+        custom_label: "Custom license"
+        custom_placeholder: "e.g. See LICENSE.txt"
+      # The links under a folder that name nothing (Folders::BrokenLinksComponent).
+      broken_links:
+        heading: "Broken links"
+        hint: "These links name nothing in the library. Edit the file to point them somewhere, or take them out."
+        links_to: "links to"
+      # The New folder page (folders/new).
+      new:
+        title: "New folder"
+        mirror_title: "Mirror a repository"
+        upload: "Upload"
+        accepting: "a folder, files or a ZIP"
+        destination: "Destination folder"
+        destination_hint: "The folder's shape is kept, and a ZIP on its own is unpacked. Markdown becomes a note, anything else an attachment, and a folder holding a SKILL.md becomes a skill."
+        blank: "New blank folder"
+        blank_description: "A place to put things, named by you. Files move into it from the browser."
+        mirror: "Mirror from GitHub"
+      # Restoring a folder to a point in time (Folders::RestorePageComponent).
+      restore:
+        title: "Restore %{name}"
+        heading: "Restore to a point in time"
+        intro: "Put %{name} back the way it was at a time you choose. Each file goes back to the version it had then, what was archived since comes back, and what was created since is archived. Every change is saved as a new version, so nothing is lost."
+        moves: "Moves and renames stay as they are: a file is restored where it is now, under the name it has now."
+        at_label: "Date and time (%{zone})"
+        preview: "Preview restore"
+        nothing: "%{name} is already as it was at %{time}. There is nothing to restore."
+        rewrites: "Go back to an earlier version"
+        rewrites_empty: "No file's content changes."
+        rewrite_versions: "v%{from} to v%{to}"
+        returning: "Come back from the archive"
+        returning_empty: "Nothing comes back from the archive."
+        renamed: "renamed, because %{name} is taken"
+        archived: "Archived, created since"
+        archived_empty: "Nothing is archived."
+        more: "and %{count} more"
+        skipped_mirror_html: "<span class=\"font-mono\">%{path}</span> is synced from a repository and stays as it is."
+        submit: "Restore folder"
+        view_changes: "View changes"
+    # Where a mirror comes from (Mirrors::SourceComponent, Mirrors::SyncBadgeComponent).
+    mirrors:
+      source: "Source"
+      source_url: "GitHub repository URL"
+      ref: "Branch, tag or commit"
+      ref_hint: "What the folder follows, and it is fixed here. A branch moves with upstream; a tag or commit pins it."
+      subtree: "Subtree (optional)"
+      subtree_hint: "Leave blank for the whole repository, or name the folder to mirror — \"skills\", or \"skills/web-perf\" for just one of them."
+      server_token: "This server clones the repository with its own GitHub token. A public repository always works; a private one works when that token can read it."
+      sync_nightly: "Sync nightly"
+      sync_nightly_hint: "Off, the folder stays at the commit it was last synced to until you sync it."
+      sync_nightly_title: "Pull %{ref} every night"
+      edit_to_change: "Change this by editing the page"
+      nightly: "nightly"
+      syncing: "Syncing…"
+      sync: "Sync from GitHub"
+      sync_confirm: "Match \"%{name}\" to %{ref}? Anything here that is not in the repository goes."
+      never_synced: "never synced"
+      synced: "at %{sha} · synced %{time} ago"
+      badge_syncing: "Syncing"
+    # A skill's pages (skills/new, skills/show).
+    skills:
+      title: "Skill: %{label}"
+      model: "skill"
+      new:
+        title: "New skill"
+        upload: "Upload skill"
+        accepting: "a skill folder or a ZIP"
+        destination: "Destination folder"
+        destination_hint: "One Agent Skill: the folder it lives in, with a SKILL.md at the top of it. A ZIP is unpacked."
+        create: "Create a skill"
+        create_description: "Build a new skill from scratch with a name, a description and a SKILL.md body."
+        mirror: "Mirror from GitHub"
+    # A file inside a skill (skill_files/).
+    skill_files:
+      edit_title: "%{skill} - Edit %{file}"
+      new_title: "%{skill} - New file"
+      new:
+        title: "New file"
+        accepting: "files"
+        destination: "Destination directory"
+        destination_hint: "Original filenames are preserved; markdown becomes a note, anything else an attachment."
+        root: "(skill root)"
+        create: "Create a file"

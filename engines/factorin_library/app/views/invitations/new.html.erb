@@ -1,0 +1,11 @@
+<% content_for :title, t("factorin_library.invitations.new_title") %>
+<% content_for :frame_target, "_top" %>
+
+<div class="p-6">
+  <%= render Ui::PageHeaderComponent.new(title: t("factorin_library.invitations.new_title"),
+        parent: {label: t("factorin_library.members.title"), path: library_members_path(current_library.slug)}) %>
+
+  <p class="mb-6 text-body-md text-muted-foreground"><%= t(FactorinLibrary.config.sends_mail? ? "factorin_library.invitations.new_description" : "factorin_library.invitations.new_description_no_mail", library: current_library.name) %></p>
+
+  <%= render Invitations::FormComponent.new(invitation: @invitation) %>
+</div>

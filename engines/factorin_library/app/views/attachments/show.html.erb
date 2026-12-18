@@ -1,0 +1,4 @@
+<% content_for :title, @attachment.name %>
+
+<%= render "content_items/page", facade: @attachment, form_object: @attachment_form, kind: :attachment,
+      file_content: @file_content, file_mode: @mode %>

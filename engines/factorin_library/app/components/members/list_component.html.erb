@@ -1,0 +1,113 @@
+<div class="p-6" data-members>
+  <%= render Ui::PageHeaderComponent.new(title: t("factorin_library.members.title")) do |header| %>
+    <% if switchable? || admin? %>
+      <% header.with_actions do %>
+        <div class="flex items-center gap-2">
+          <% if switchable? %>
+            <%= button_to t("factorin_library.members.switch"), helpers.library_switch_path(library.slug),
+                  class: "btn btn-secondary btn-sm", data: {turbo: false} %>
+          <% end %>
+          <% if admin? %>
+            <%= link_to t("factorin_library.members.invite"), helpers.new_library_invitation_path(library.slug),
+                  class: "btn btn-primary btn-sm", data: {invite: true} %>
+          <% end %>
+        </div>
+      <% end %>
+    <% end %>
+  <% end %>
+
+  <%# One kind of person, so no heading of its own: what a member can do is
+      their role. %>
+  <p class="text-body-md text-muted-foreground" data-members-description><%= t("factorin_library.members.description", library: library.name) %></p>
+
+  <% if notice? %>
+    <div class="mt-4"><%= notice %></div>
+  <% end %>
+
+  <div class="mt-4 overflow-x-auto">
+    <table class="w-full">
+      <thead>
+        <tr class="text-left text-label-md text-muted-foreground">
+          <th class="p-3 font-medium"><%= t("factorin_library.members.columns.name") %></th>
+          <th class="p-3 font-medium"><%= t("factorin_library.members.columns.email") %></th>
+          <th class="p-3 font-medium"><%= t("factorin_library.members.columns.role") %></th>
+          <% columns.each do |column| %>
+            <th class="p-3 font-medium"><%= column %></th>
+          <% end %>
+          <th class="p-3"><span class="sr-only"><%= t("factorin_library.members.columns.actions") %></span></th>
+        </tr>
+      </thead>
+
+      <tbody>
+        <% memberships.each do |membership| %>
+          <% user = membership.user %>
+          <tr class="border-t border-border align-top" data-member="<%= membership.id %>">
+            <td class="p-3 font-medium">
+              <div class="flex items-center gap-2 min-w-0">
+                <%= render Ui::AvatarComponent.new(user: user, size: :md) %>
+                <span class="truncate"><%= helpers.person_name(user) %></span>
+                <% if you?(membership) %>
+                  <span class="text-muted-foreground font-normal"><%= t("factorin_library.members.list.you_marker") %></span>
+                <% end %>
+              </div>
+            </td>
+            <td class="p-3 text-muted-foreground"><%= user.email %></td>
+            <td class="p-3">
+              <span class="inline-flex flex-wrap gap-1" data-member-roles>
+                <%= render Ui::StatusBadgeComponent.new(status: membership.role, size: :sm, label: role_label(membership.role)) %>
+                <% badges_for(membership).each do |badge| %>
+                  <%= badge %>
+                <% end %>
+              </span>
+              <%= helpers.render "members/folders", folders: folders_for(membership) %>
+            </td>
+            <% columns.each do |column| %>
+              <td class="p-3 text-muted-foreground"><%= cell_for(membership, column) %></td>
+            <% end %>
+            <td class="p-3 text-right">
+              <% if admin? %>
+                <%= link_to t("factorin_library.members.edit"), helpers.edit_library_member_path(library.slug, membership),
+                      class: "btn btn-secondary btn-sm", data: {edit_member: membership.id} %>
+              <% end %>
+            </td>
+          </tr>
+        <% end %>
+
+        <% invitations.each do |invitation| %>
+          <tr class="border-t border-border align-top" data-invitation="<%= invitation.id %>">
+            <td class="p-3 font-medium">
+              <div class="flex flex-wrap items-center gap-2 min-w-0">
+                <%= render Ui::AvatarComponent.new(user: invitation, size: :md) %>
+                <span class="truncate"><%= invitation.name %></span>
+                <%= render Ui::StatusBadgeComponent.new(tone: :neutral, size: :xs,
+                      label: invitation.expired? ? t("factorin_library.members.invitation_expired") : t("factorin_library.members.awaiting_response")) %>
+              </div>
+            </td>
+            <td class="p-3 text-muted-foreground"><%= invitation.email %></td>
+            <td class="p-3">
+              <%= render Ui::StatusBadgeComponent.new(status: invitation.role, size: :sm, label: role_label(invitation.role)) %>
+              <%= helpers.render "members/folders", folders: invited_folders_for(invitation) %>
+            </td>
+            <% columns.each do %>
+              <td class="p-3"></td>
+            <% end %>
+            <td class="p-3">
+              <% if admin? %>
+                <div class="flex flex-wrap gap-2 justify-end">
+                  <% if FactorinLibrary.config.sends_mail? %>
+                    <%= button_to t("factorin_library.members.resend"), helpers.resend_library_invitation_path(library.slug, invitation),
+                          class: "btn btn-secondary btn-sm" %>
+                  <% end %>
+                  <%= tag.button t("factorin_library.members.copy_link"), type: "button", class: "btn btn-secondary btn-sm",
+                        data: {controller: "clipboard", clipboard_text: helpers.invitation_url(invitation)} %>
+                  <%= link_to t("factorin_library.members.edit"), helpers.edit_library_invitation_path(library.slug, invitation),
+                        class: "btn btn-secondary btn-sm" %>
+                </div>
+              <% end %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+</div>

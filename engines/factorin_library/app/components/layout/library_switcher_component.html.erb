@@ -1,0 +1,32 @@
+<div class="relative" data-controller="popover" data-library-switcher>
+  <button type="button"
+          class="bg-transparent inline-flex items-center cursor-pointer text-body-lg hover:bg-muted rounded-sm p-1"
+          aria-label="<%= t("factorin_library.library_switcher.label") %>"
+          aria-haspopup="menu"
+          aria-expanded="false"
+          data-popover-target="trigger"
+          data-action="popover#toggle">
+    <%= render Ui::IconComponent.new(:caret_down) %>
+  </button>
+  <div data-popover-target="content"
+       class="hidden absolute left-0 top-full mt-1 w-72 max-w-[85vw] bg-background border border-border rounded-md shadow-floating overflow-hidden">
+    <% if others.any? %>
+      <p class="px-4 pt-3 pb-2 text-label-md font-medium text-muted-foreground border-b border-border"><%= t("factorin_library.library_switcher.heading") %></p>
+      <ul class="py-1 max-h-80 overflow-y-auto list-none">
+        <% others.each do |other| %>
+          <li>
+            <%= button_to switch_path(other), form_class: "contents",
+                  class: "w-full flex items-center gap-2 px-4 py-1.5 text-left text-body-md text-foreground bg-transparent cursor-pointer hover:bg-card",
+                  data: {turbo: false, library_switch: other.slug} do %>
+              <%= render Ui::AvatarComponent.new(name: other.name, size: :md, shape: :square) %>
+              <span class="truncate"><%= other.name %></span>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+    <% end %>
+    <% if footer_link? %>
+      <div class="<%= class_names("py-1", "border-t border-border" => others.any?) %>"><%= footer_link %></div>
+    <% end %>
+  </div>
+</div>

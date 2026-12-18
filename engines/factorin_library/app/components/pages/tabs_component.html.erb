@@ -1,0 +1,45 @@
+<% if bar? %>
+<div data-controller="content-tabs"
+     <% if storage_key.present? %>
+     data-content-tabs-storage-key-value="<%= storage_key %>"
+     <% end %>
+     class="flex flex-col flex-1 min-h-0">
+
+  <%# Mobile picker — the tab row is hidden below sm via CSS %>
+  <div class="sm:hidden px-4 py-2"
+       data-content-tabs-target="picker"
+       data-action="listbox:select->content-tabs#change">
+    <%= render Ui::ListboxComponent.new(
+          name: nil,
+          selected_id: 0,
+          options: entries.each_with_index.map { |(label, *), i| {id: i, label: label} }) %>
+  </div>
+
+  <%# Tab navigation — hidden on mobile via CSS. The strip is the one every
+      tab row draws (Ui::TabsComponent); content-tabs marks the shown tab. %>
+  <div class="hidden sm:block shrink-0">
+    <%= render Ui::TabsComponent.new(spacer: spacer_index, class: "px-4") do |strip| %>
+      <% entries.each_with_index do |(label, badge, badge_tone, *), i| %>
+        <% strip.with_tab(label: label, badge: badge, badge_tone: badge_tone || :kind, href: "?refresh=1##{i}",
+             data: {content_tabs_target: "tab", action: "click->content-tabs#change"}) %>
+      <% end %>
+    <% end %>
+  </div>
+
+  <%# Panels %>
+  <% entries.each do |(*, panel, wrap)| %>
+    <div class="hidden flex-1 min-h-0 flex flex-col" data-content-tabs-target="panel">
+      <% if wrap %>
+        <%= render Ui::ScrollPaneComponent.new do |pane| %>
+          <% pane.with_pane_content do %><%= panel %><% end %>
+        <% end %>
+      <% else %>
+        <%= panel %>
+      <% end %>
+    </div>
+  <% end %>
+
+</div>
+<% else %>
+  <%= main %>
+<% end %>

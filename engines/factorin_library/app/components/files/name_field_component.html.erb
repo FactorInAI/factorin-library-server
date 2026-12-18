@@ -1,0 +1,25 @@
+<div
+  class="<%= container_classes %> px-8 py-4 shrink-0 border-b border-border"
+  data-controller="filename-validator">
+  <label class="subhead-label" for="<%= form.field_id(field) %>">
+    <%= t("factorin_library.files.name_field.label") %>
+  </label>
+  <div>
+    <%= form.text_field field,
+        value: value,
+        placeholder: t("factorin_library.files.name_field.placeholder"),
+        readonly: readonly,
+        maxlength: 100,
+        data: {
+          filename_validator_target: "input",
+          action: "input->filename-validator#validate"
+        }.merge(readonly ? {} : { unsaved_text_target: "field", unsaved_text_field: "filename" }),
+        class: "flex-1 text-body-lg font-mono font-medium text-foreground bg-transparent border-none outline-none focus:ring-0 p-0 placeholder:text-disabled-foreground" %>
+  </div>
+  <% unless readonly %>
+    <p class="text-body-sm text-disabled-foreground mt-1"
+        data-filename-validator-target="hint"></p>
+    <p class="text-body-sm text-danger mt-1 hidden"
+        data-filename-validator-target="error"></p>
+  <% end %>
+</div>

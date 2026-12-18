@@ -1,0 +1,4 @@
+<% content_for :title, t("factorin_library.attachments.edit_title", name: @attachment.name) %>
+
+<%= render "content_items/page", facade: @attachment, form_object: @attachment_form, kind: :attachment,
+      file_content: @file_content, file_mode: @mode, readonly: !viewer_editable, stale: @stale %>

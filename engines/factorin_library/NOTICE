@@ -1,0 +1,42 @@
+FactorIn library core (factorin_library)
+Copyright (C) 2026 Junket Holdings, LLC
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU Affero General Public License, version 3 only, as
+published by the Free Software Foundation. See LICENSE.
+
+This program is distributed in the hope that it will be useful, but WITHOUT
+ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+FOR A PARTICULAR PURPOSE. See the GNU Affero General Public License for more
+details.
+
+If you run a modified version of this program on a server and let people
+interact with it over a network, section 13 of the license requires you to
+offer them its complete source code.
+
+Trademarks. The license covers the code, not the FactorIn name, logotype or
+mark. See library-server/TRADEMARKS.md in this repository for what you may
+and may not do with them.
+
+Contributions are accepted under the FactorIn Contributor License Agreement
+(CLA.md at the root of this repository).
+
+Third-party code under vendor/ keeps its own license, in the file beside it:
+
+  vendor/phosphor/                          Phosphor Icons, MIT
+  vendor/javascript/codemirror-*.js         CodeMirror, MIT (codemirror.LICENSE)
+  vendor/javascript/diff2html.js            diff2html, MIT (diff2html.LICENSE)
+  vendor/stylesheets/diff2html.min.css      diff2html, MIT (diff2html.LICENSE)
+  vendor/javascript/sortablejs.js           SortableJS, MIT (sortablejs.LICENSE)
+  vendor/javascript/factorin_library/vendor/ Floating UI, MIT (floating-ui.LICENSE)
+
+The fonts under app/assets/fonts/ are under the SIL Open Font License,
+version 1.1, in the file beside each:
+
+  InterVariable.woff2   Inter, the Inter Project Authors
+  JetBrainsMono.woff2   JetBrains Mono, the JetBrains Mono Project Authors
+  Newsreader.woff2      Newsreader, the Newsreader Project Authors
+
+The FactorIn mark (app/assets/images/factorin_library/mark.svg) is a
+trademark of Junket Holdings, LLC. Its use as a mark is governed by the
+trademark policy, not by the license.

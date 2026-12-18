@@ -1,0 +1,25 @@
+/* diff2html overrides
+ *
+ * 1. Width blowout: .d2h-diff-table uses table-layout:auto by default so it
+ *    expands to fit white-space:nowrap code content, ignoring the
+ *    overflow-x:scroll on .d2h-file-side-diff.  Switching to
+ *    table-layout:fixed forces each table to honor its container's width and
+ *    let the overflow scroll instead of the table expanding.
+ *
+ * 2. Fixed line numbers: .d2h-code-side-linenumber is a <td> with
+ *    position:absolute.  Its containing block is the nearest positioned
+ *    ancestor — by default something far up the DOM outside the scroll area —
+ *    so the line-number cell stays pinned while code content scrolls inside
+ *    .d2h-file-side-diff.  Adding position:relative to .d2h-diff-table makes
+ *    the table itself the containing block; since the table scrolls together
+ *    with its in-flow content, line numbers travel with the code.
+ */
+
+.d2h-diff-table {
+  table-layout: fixed;
+  position: relative;
+}
+
+.d2h-info:not(.d2h-code-side-linenumber) {
+  width: 100%;
+}

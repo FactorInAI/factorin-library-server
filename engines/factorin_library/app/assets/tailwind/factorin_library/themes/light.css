@@ -1,0 +1,50 @@
+/* The light theme: the value behind each of the 21 color roles tokens.css
+   bridges to a utility. Every role is a step of the stone ground or of one
+   signal hue, so a theme is a list of steps and nothing else.
+
+   Light and dark mirror each other by step, N here and 1000-N there, with
+   three deliberate exceptions noted where they occur: `input` (500, its own
+   mirror), `danger-solid` and `signal-foreground` (the same in both, so a
+   destructive button keeps a dark red ground and pale text in either theme),
+   and `info-container` (see dark.css). Change a role here and in dark.css
+   together. */
+:root,
+.light {
+  /* The page, the raised surface, the recessed one, and the inks on them. */
+  --background: var(--color-gray-50);
+  --foreground: var(--color-gray-800);
+  --card: var(--color-gray-100);
+  --muted: var(--color-gray-200);
+  --muted-foreground: var(--color-gray-600);
+  --disabled-foreground: var(--color-gray-400);
+
+  /* Lines. A field's edge (`input`) is heavier than a divider (`border`)
+     because it identifies a control and must clear 3:1. Focus (`ring`) is a
+     blue of its own, so it stays put if the informational hue ever moves. */
+  --border: var(--color-gray-300);
+  --input: var(--color-gray-500);
+  --ring: var(--color-blue-700);
+
+  /* The primary action is ink on paper. */
+  --primary: var(--color-gray-950);
+  --primary-foreground: var(--color-gray-50);
+
+  /* The three signals: an ink at 700 over a pale container. */
+  --danger: var(--color-red-700);
+  --danger-container: var(--color-red-50);
+  --danger-solid: var(--color-red-700);
+  --success: var(--color-green-700);
+  --success-container: var(--color-green-50);
+  --warning: var(--color-yellow-700);
+  --warning-container: var(--color-yellow-50);
+
+  /* Informing rather than warning: hovers, the selected row, a checked tab,
+     banners, the drop zone and the kind badge. */
+  --info: var(--color-blue-700);
+  --info-container: var(--color-blue-100);
+
+  /* Text on a solid signal ground: the same pale stone in both themes. */
+  --signal-foreground: var(--color-gray-50);
+
+  background-color: var(--background);
+}

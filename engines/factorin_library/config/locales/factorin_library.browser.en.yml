@@ -1,0 +1,53 @@
+# The library's tree and its sidebar (FileBrowser::), the library's own page (LibraryRoot::PageComponent) and the New page (NewContent::PageComponent).
+en:
+  factorin_library:
+    file_browser:
+      sidebar:
+        toggle: "Toggle sidebar"
+        open: "Open sidebar"
+        close: "Close"
+      # The badge beside a skill folder's name in the tree.
+      skill_badge: "Skill"
+      # The badge on a mirror whose changes are saved to its repository.
+      github_badge: "GitHub"
+      # What a folder can start besides the content kinds, read in the menu
+      # as "New %{kind}" with the word in lowercase.
+      new_items:
+        file: "File"
+        folder: "Folder"
+      # Why a menu entry is disabled, shown on the entry itself.
+      refusals:
+        in_mirror: "Synced from a repository — change it upstream and sync"
+        shared: "Shared with you to read"
+        role: "Your role in this library is read-only"
+        role_delete: "Your role in this library doesn't delete"
+      menu:
+        new_file: "New file"
+        # %{kind} is lowercase: "New note", "New folder".
+        new_item: "New %{kind}"
+        delete: "Delete"
+        download: "Download"
+        copy_markdown_link: "Copy markdown link"
+        copy_wikilink: "Copy wikilink"
+        copy_path: "Copy path"
+        confirm_delete_directory: "Delete '%{name}/' and all its files? This cannot be undone."
+        confirm_delete_folder: "Delete '%{name}/' and everything in it?"
+        confirm_delete_skill: "Delete this skill?"
+        confirm_delete_skill_file: "Delete this file? This cannot be undone."
+        # %{kind} is lowercase: "Delete this note?"
+        confirm_delete_content: "Delete this %{kind}?"
+    library_root:
+      edit_library: "Edit library"
+      export_zip: "Export library ZIP"
+      # %{kinds} is the kind's plural label in lowercase: "No notes yet."
+      empty: "No %{kinds} yet."
+      # %{kind} is the kind's label in lowercase: "Add note".
+      add: "Add %{kind}"
+      view_all: "View all"
+    new_content:
+      page:
+        # Inside the drop zone: what may be dropped, and how big each may be.
+        hint: "Drop %{accepting} here, or click to choose. Up to %{size} each."
+        untitled: "Untitled"
+        uploading: "Uploading…"
+        upload: "Upload"

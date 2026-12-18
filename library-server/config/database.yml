@@ -1,0 +1,20 @@
+# The library server's own database. Its schema (db/schema.rb) is the tables
+# the shared library core reads and writes, built by the engine's migrations,
+# plus this host's own tables from its db/migrate.
+default: &default
+  adapter: postgresql
+  encoding: unicode
+  pool: 5
+  gssencmode: disable
+
+development:
+  <<: *default
+  database: factorin_library_server_development
+
+test:
+  <<: *default
+  database: <%= ENV.fetch("LIBRARY_SERVER_TEST_DATABASE", "factorin_library_server_test") %>
+
+production:
+  <<: *default
+  url: <%= ENV["DATABASE_URL"] %>

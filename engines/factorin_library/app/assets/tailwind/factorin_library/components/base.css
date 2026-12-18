@@ -1,0 +1,75 @@
+/* Bare element defaults: the body's type and page grid, the gutter on main,
+   prose links, rules and lists. Everything here is an element selector in the
+   components layer, so any utility on the same element still wins; the
+   engine layout's body and main utilities override the display rules while
+   the color and type below still apply. */
+
+body {
+  color: var(--color-foreground);
+  /* The size is set here rather than on html so rem stays 16px. */
+  font-size: var(--text-body-md);
+  font-weight: var(--font-weight-normal);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  /* minmax(0, 1fr) keeps wide content from widening the page on a phone. */
+  grid-template-columns: minmax(0, 1fr);
+  min-height: 100dvh;
+}
+
+main {
+  padding-inline: 12px;
+
+  @media (min-width: 1024px) {
+    padding-inline: 0;
+  }
+}
+
+a {
+  color: var(--color-foreground);
+  font-weight: var(--font-weight-medium);
+  text-decoration-line: underline;
+  text-underline-offset: 5px;
+  -webkit-text-decoration-color: var(--color-border);
+  text-decoration-color: var(--color-border);
+
+  &:hover,
+  &:focus {
+    -webkit-text-decoration-color: currentColor;
+    text-decoration-color: currentColor;
+  }
+}
+
+/* A softer underline that follows the ink, where the browser can mix it.
+   a:hover outranks this on specificity, so the hover color still holds. */
+@supports (color: color-mix(in lab, red, red)) {
+  a {
+    -webkit-text-decoration-color: color-mix(in oklab, var(--color-foreground) 20%, transparent);
+    text-decoration-color: color-mix(in oklab, var(--color-foreground) 20%, transparent);
+  }
+}
+
+hr {
+  margin-block: calc(var(--spacing) * 8);
+  border-color: var(--color-border);
+}
+
+ul {
+  list-style-type: disc;
+  list-style-position: inside;
+}
+
+ol {
+  list-style-type: decimal;
+  list-style-position: inside;
+}
+
+/* An element with an opaque ground of its own opts out of any text halo a
+   host casts behind type. text-shadow inherits, so setting it here on the
+   container reaches everything inside. */
+.no-halo {
+  text-shadow: none;
+}

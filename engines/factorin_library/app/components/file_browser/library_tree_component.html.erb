@@ -1,0 +1,16 @@
+<div class="file-browser-component">
+  <%# The library-wide streams carry every node's name, so only a viewer who
+      reaches the whole library listens to one (LibraryTreeBroadcaster). A
+      narrowed tree (a custom member's) redraws on navigation instead. %>
+  <% if live_stream %><%= helpers.turbo_stream_from live_stream %><% end %>
+  <% if decorated_tree %>
+    <%= render FileBrowser::NodeComponent.new(
+          node: decorated_tree,
+          resolver: resolver,
+          draggable: draggable,
+          context_menu_enabled: context_menu_enabled,
+          link_target_frame: link_target_frame,
+          navigate_frame: navigate_frame
+        ) %>
+  <% end %>
+</div>

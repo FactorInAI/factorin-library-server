@@ -1,0 +1,188 @@
+# The strings the engine's pages and components read, under the engine's
+# own namespace: nothing here is shared with a host's keys, or with a gem's
+# the host loads, so a host's file can neither collide with nor silently change
+# them. A host may still override a key here on purpose.
+en:
+  factorin_library:
+    # What a version's source reads as (VersionSourceLabel).
+    version_sources:
+      system: "System"
+      git: "Git import"
+      upload: "Upload"
+      editor: "Editor"
+      mcp: "MCP"
+      rollback: "Rollback"
+      unknown: "Unknown"
+    header:
+      library: "Library"
+      people: "People"
+      library_nav: "Library"
+      session_menu: "User menu"
+      sign_out: "Sign out"
+      log_in: "Log in"
+      source: "Source"
+      source_title: "The source code of this server, at the version running"
+    theme_toggle:
+      label: "Toggle dark mode"
+    toast:
+      dismiss: "Close"
+    resource_modal:
+      close: "Close"
+    pages:
+      edit: "Edit"
+      # The title of a page that makes or edits a thing of a kind, the kind
+      # in lowercase ("New note", "Edit prompt").
+      new_title: "New %{model}"
+      edit_title: "Edit %{model}"
+    # The cards on a New page (NewContent::PageComponent).
+    new_content:
+      create_file: "Author a new file in the editor with a chosen directory and filename."
+      mirror_from_github: "Mirror a repository, or one folder of it, read-only. Every skill inside is found by its SKILL.md and kept at the ref you choose."
+    uploads:
+      none_selected: "Select at least one file to upload."
+    notes:
+      # Under the note form's destination folder: what an upload becomes. A
+      # host that converts more than markdown says so in its own locale.
+      upload_hint: "Markdown becomes a note; anything else is stored as an attachment."
+    # What a kind is called wherever a person reads it (ContentItem.kind_label).
+    # Change the wording here and every surface that asks follows. `untitled`
+    # is the name the path bar shows for one that does not exist yet — where
+    # it will land, read as the file it is about to be. A skill's is
+    # kebab-case because a skill's name has to be.
+    content_item:
+      kinds:
+        prompt:
+          label: "Prompt"
+          label_plural: "Prompts"
+          untitled: "Untitled prompt.md"
+        skill:
+          label: "Skill"
+          label_plural: "Skills"
+          untitled: "untitled-skill"
+        note:
+          label: "Note"
+          label_plural: "Notes"
+          untitled: "Untitled note.md"
+        attachment:
+          label: "Attachment"
+          label_plural: "Attachments"
+          untitled: "Untitled attachment"
+    cancel: "Cancel"
+    # A library's People page and a member's form (Members::ListComponent,
+    # Members::FormComponent, MembersController).
+    members:
+      title: "People"
+      description: "Members of %{library} reach its content according to the role you give them."
+      switch: "Switch to this library"
+      invite: "Invite someone"
+      columns:
+        name: "Name"
+        email: "Email"
+        role: "Role"
+        actions: "Actions"
+      edit: "Edit"
+      awaiting_response: "Awaiting response"
+      invitation_expired: "Invitation expired"
+      resend: "Resend"
+      copy_link: "Copy link"
+      edit_title: "Edit %{name}"
+      edit_description: "What %{name} can do in %{library}: their role, and a role on single folders."
+      remove: "Remove from library"
+      remove_confirm: "Remove %{name} from %{library}?"
+      role: "Role"
+      role_description: "A viewer reads. An editor also creates and edits. A member also archives and deletes. An admin also manages the library and its people."
+      custom_role_description: "Custom reaches nothing but the folders given below."
+      save: "Save"
+      updated: "Member updated."
+      removed: "Member removed."
+      refused: "That member can't be changed here."
+    # The folders a member holds a role on, on their form and on an
+    # invitation's (members/_grant_fields).
+    folder_grants:
+      folders: "Folders"
+      add: "Add folder"
+      choose: "Choose a folder"
+      filter: "Filter folders…"
+      role: "Role on this folder"
+      remove: "Remove folder"
+      hint: "A role on a folder covers everything in it."
+      empty: "This library has no folders to share yet."
+    # Inviting somebody, and an invitation's own page (InvitationsController,
+    # Invitations::FormComponent).
+    invitations:
+      new_title: "Invite someone"
+      new_description: "They get an email with a link to join %{library}."
+      new_description_no_mail: "Once they're added, copy their link from the list of people and send it to them to join %{library}."
+      edit_title: "Edit invitation"
+      edit_description: "Change the invitation, or cancel it."
+      name: "Name"
+      email: "Email"
+      send: "Send invitation"
+      save: "Save"
+      cancel_invitation: "Cancel invitation"
+      cancel_confirm: "Cancel the invitation to %{email}?"
+      sent: "Invitation sent to %{email}."
+      made: "Invitation made for %{email}. Copy its link and send it to them."
+      updated: "Invitation updated."
+      canceled: "Invitation canceled."
+      show_title: "Join %{library}"
+      invited_by_html: "<strong>%{inviter}</strong> invited you to join <strong>%{library}</strong>."
+      invited_html: "You're invited to join <strong>%{library}</strong>."
+      signed_in_as: "You're signed in as %{email}."
+      accept: "Accept invitation"
+      decline: "Decline"
+      decline_confirm: "Decline the invitation to %{library}?"
+      sign_up: "Create an account"
+      sign_in: "Sign in to accept"
+      joined: "You joined %{library}."
+      declined: "Invitation declined."
+      missing: "That invitation has expired or was already used. Ask for a new one."
+    # The email an invitation is sent in (LibraryInvitationMailer). The
+    # subject arrives with nothing around it, so it names the library.
+    invitation_mail:
+      subject: "%{inviter} invited you to the %{library} library"
+      subject_anonymous: "You're invited to the %{library} library"
+      greeting: "Hi %{name},"
+      invited: "%{inviter} invited you to join %{library}."
+      invited_html: "<strong>%{inviter}</strong> invited you to join <strong>%{library}</strong>."
+      invited_anonymous: "You're invited to join %{library}."
+      invited_anonymous_html: "You're invited to join <strong>%{library}</strong>."
+      accept: "Accept the invitation"
+      expires: "The link works for %{days} days."
+    # A library's settings (LibrarySettingsController).
+    library_settings:
+      title: "Library settings"
+      name: "Name"
+      slug: "Address"
+      slug_hint: "The library is at %{url}. A new address takes effect at once, and the old one sends readers to it."
+      save: "Save"
+      export: "Export library ZIP"
+      updated: "Library updated."
+    # Bringing a library's export into this one (LibraryImporter).
+    library_import:
+      heading: "Import a library"
+      hint: "Add the files of a library ZIP exported from this server or another. Each mirror in it is added again from its GitHub repository and synced, rather than copied."
+      archive: "Library ZIP"
+      submit: "Import"
+      choose: "Choose a library ZIP to import."
+      not_an_export: "That ZIP is not a library export. Export the library from its settings page, then import that ZIP."
+      unreadable: "That ZIP could not be read: %{reason}"
+      mirrored_here: "mirrors a repository here; its files come from there"
+      exists: "is already here, so it was left as it is"
+      not_text: "is not UTF-8 text"
+      nothing: "Nothing new to import."
+      imported: "Imported %{files} and %{mirrors}."
+      files:
+        one: "1 file"
+        other: "%{count} files"
+      mirrors:
+        zero: "no mirrors"
+        one: "1 mirror, which is syncing"
+        other: "%{count} mirrors, which are syncing"
+      more:
+        one: "And 1 more."
+        other: "And %{count} more."
+    # The menu beside the library's name (Layout::LibrarySwitcherComponent).
+    library_switcher:
+      label: "Switch library"
+      heading: "Switch library"

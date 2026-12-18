@@ -1,0 +1,53 @@
+<div class="flex items-center justify-between px-8 py-4 border-b border-border shrink-0">
+  <div class="flex-1" <% unless readonly %>data-controller="title-validator"<% end %>>
+    <%# The page's heading is the thing being named, and the field below is where
+        you name it — but an <input> cannot be a heading. Three ways of trying
+        fail for their own reasons:
+
+          <h1><input></h1>       valid HTML, since an input is phrasing content,
+                                 but a heading's accessible name comes from its
+                                 TEXT content and a field's value is not that, so
+                                 it announces as an empty heading.
+          role="heading" on it   replaces the input's own `textbox` role, so it
+                                 stops being a field to a screen reader.
+          no h1 at all           leaves the name in the header as the only
+                                 <h1>, so the document announces as "Ada
+                                 Lovelace" while the eye reads the note's name
+                                 as the title.
+
+        So the heading is real, adjacent, and carried for assistive tech alone;
+        the styled field beside it is what you see and type into, and the <label>
+        names that field. Neither element pretends to be the other.
+
+        It reflects the name as the page loaded and does not follow keystrokes —
+        a heading describes the document, not the draft in progress. %>
+    <h1 class="sr-only"><%= value.presence || t("factorin_library.pages.name.untitled") %></h1>
+
+    <%# A <label>, like every sibling in this panel — Filename, Folder, License,
+        Model. `forms.css` gives every `label` 14px, so those inherit the right
+        size before `.subhead-label` refines it, and the size rests on the
+        element rather than on the class alone. Going through `form.label` also
+        gives it its `for`. %>
+    <%= form.label field, class: "subhead-label" do %>
+      <% if prefix? %>
+        <%= prefix %> |
+      <% end %>
+      <%= heading %>
+    <% end %>
+    <%= form.text_field field,
+        value: value,
+        placeholder: t("factorin_library.pages.name.untitled"),
+        required: true,
+        readonly: readonly,
+        data: (readonly ? {} : {
+          unsaved_text_target: "field",
+          unsaved_text_field: field.to_s,
+          title_validator_target: "input",
+          action: "input->title-validator#validate"
+        }),
+        class: "w-full text-display-lg font-serif text-foreground bg-transparent border-none outline-none focus:ring-0 p-0 placeholder:text-disabled-foreground" %>
+    <% unless readonly %>
+      <p class="hidden text-body-sm text-danger mt-1" data-title-validator-target="error"></p>
+    <% end %>
+  </div>
+</div>

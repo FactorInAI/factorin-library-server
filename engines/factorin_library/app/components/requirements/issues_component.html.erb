@@ -1,0 +1,23 @@
+<ul class="mt-2 space-y-1">
+  <% issues.each do |issue| %>
+    <li class="flex items-start gap-2 text-body-sm" <% unless readonly %>data-controller="requirement-issue"<% end %>>
+      <span class="shrink-0 rounded-sm border px-1.5 py-px text-label-sm <%= badge_classes(issue) %>"><%= badge(issue) %></span>
+      <span class="min-w-0 flex-1">
+        <% unless whole?(issue) %>
+          <code class="break-all font-mono text-foreground"><%= issue.label %></code>
+        <% end %>
+        <span class="text-muted-foreground"><%= explanation(issue) %></span>
+      </span>
+      <% unless readonly %>
+        <input type="hidden" name="<%= scope %>[remove_requirements][]" value="<%= issue.key %>" disabled
+               data-requirement-issue-target="field">
+        <button type="button"
+                class="inline-flex size-5 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground"
+                data-action="requirement-issue#remove"
+                aria-label="<%= t("factorin_library.requirements.issues.remove", label: issue.label) %>">
+          <%= render Ui::IconComponent.new(:x, class: "text-label-sm") %>
+        </button>
+      <% end %>
+    </li>
+  <% end %>
+</ul>

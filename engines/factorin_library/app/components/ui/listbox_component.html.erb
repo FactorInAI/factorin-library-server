@@ -1,0 +1,99 @@
+<div class="relative"
+     data-controller="listbox"
+     data-listbox-searchable-value="<%= searchable %>"
+     data-listbox-placeholder-value="<%= placeholder %>"
+     <%# Not `required` on the hidden input below: browsers exempt hidden
+         inputs from constraint validation, so the attribute is inert there and
+         on the type="button" trigger. The controller enforces it on submit. %>
+     <% if required %> data-listbox-required-value="true"<% end %>
+     <% if visible_limit %> data-listbox-visible-limit-value="<%= visible_limit %>"<% end %>>
+  <%= tag.input type: "hidden", name: name, value: selected_option&.value,
+        data: {listbox_target: "input"}.merge(input_data) %>
+
+  <button type="button"
+          <% if trigger_id %>id="<%= trigger_id %>"<% end %>
+          data-listbox-target="trigger"
+          data-action="click->listbox#toggle"
+          aria-haspopup="listbox"
+          aria-expanded="false"
+          class="<%= trigger_classes %>">
+    <span data-listbox-target="display" class="flex items-center gap-2 min-w-0 flex-1 truncate">
+      <% if selected_option %>
+        <% if selected_option.emblem %>
+          <%= render selected_option.emblem.call %>
+        <% end %>
+        <span class="block truncate <%= Ui::ListboxComponent::MUTED_LABEL_CLASSES if selected_option.muted %>"><%= selected_option.label %></span>
+        <% if selected_option.sublabel %>
+          <span data-listbox-target="sublabel" class="text-disabled-foreground text-body-sm shrink-0"><%= selected_option.sublabel %></span>
+        <% end %>
+        <% if selected_option.badge %>
+          <span class="shrink-0"><%= render Ui::StatusBadgeComponent.new(tone: :success, size: :xs, label: selected_option.badge) %></span>
+        <% end %>
+      <% else %>
+        <span class="text-disabled-foreground"><%= placeholder %></span>
+      <% end %>
+    </span>
+    <%= render Ui::IconComponent.new(:caret_down, class: "absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground text-body-sm pointer-events-none") %>
+  </button>
+
+  <ul data-listbox-target="options"
+      role="listbox"
+      tabindex="-1"
+      class="hidden fixed z-50 max-h-60 overflow-auto rounded-sm list-none bg-card py-1 text-body-lg shadow-floating ring-1 ring-border focus:outline-none sm:text-body-md">
+    <% if searchable %>
+      <li role="presentation" class="sticky top-0 z-10 bg-card px-2 pb-1 pt-0.5 border-b border-border">
+        <div class="relative">
+          <%= render Ui::IconComponent.new(:magnifying_glass, class: "absolute left-2 top-1/2 -translate-y-1/2 text-disabled-foreground text-body-sm pointer-events-none") %>
+          <input type="text"
+                 id="<%= search_id %>"
+                 data-listbox-target="search"
+                 data-action="input->listbox#filter keydown->listbox#searchKeydown"
+                 placeholder="<%= search_placeholder %>"
+                 autocomplete="off"
+                 aria-label="<%= t("factorin_library.ui.listbox.filter_options") %>"
+                 class="w-full rounded-sm bg-card py-1 pl-7 pr-2 text-body-md text-foreground outline outline-1 -outline-offset-1 outline-border focus:outline-2 focus:-outline-offset-2 focus:outline-ring">
+        </div>
+      </li>
+    <% end %>
+    <% options.each do |opt| %>
+      <%= tag.li role: "option",
+            aria: {selected: selected?(opt).to_s},
+            data: {action: "click->listbox#select", listbox_target: "option", id: opt.id.to_s, value: opt.value.to_s,
+              search: option_search_text(opt).to_s, **opt.data_attrs.to_h},
+            class: "group relative cursor-pointer select-none py-2 pl-3 pr-9 text-foreground hover:bg-muted" do %>
+        <div data-listbox-target="content" class="flex items-center gap-2 min-w-0">
+          <% if opt.emblem %>
+            <%= render opt.emblem.call %>
+          <% end %>
+          <span class="block truncate <%= Ui::ListboxComponent::MUTED_LABEL_CLASSES if opt.muted %>">
+            <%= opt.label %>
+          </span>
+          <% if opt.sublabel %>
+            <span data-listbox-target="sublabel"
+                  class="text-disabled-foreground group-hover:text-foreground text-body-sm shrink-0">
+              <%= opt.sublabel %>
+            </span>
+          <% end %>
+          <% if opt.badge %>
+            <span class="shrink-0"><%= render Ui::StatusBadgeComponent.new(tone: :success, size: :xs, label: opt.badge) %></span>
+          <% end %>
+        </div>
+        <span data-listbox-target="check"
+              class="<%= selected?(opt) ? '' : 'hidden' %> absolute inset-y-0 right-0 flex items-center pr-4 text-info">
+          <%= render Ui::IconComponent.new(:check, class: "text-body-sm") %>
+        </span>
+      <% end %>
+    <% end %>
+    <% if searchable %>
+      <li role="presentation"
+          data-listbox-target="empty"
+          class="hidden px-3 py-2 text-body-md text-disabled-foreground">
+        <%= t("factorin_library.ui.listbox.no_matches") %>
+      </li>
+    <% end %>
+  </ul>
+
+  <% errors.each do |error| %>
+    <p class="text-body-sm text-danger mt-1"><%= error %></p>
+  <% end %>
+</div>

@@ -1,0 +1,29 @@
+<%= form_with(model: invitation, scope: param_key, url: url, method: new_record? ? :post : :patch, class: "max-w-xl", data: {invitation_form: true}) do |form| %>
+  <%= render Ui::FormErrorsComponent.new(errors: invitation.errors) %>
+  <% if intro? %>
+    <div class="mb-6" data-invitation-intro><%= intro %></div>
+  <% end %>
+
+  <div class="form-group">
+    <%= form.label :name, t("factorin_library.invitations.name") %>
+    <%= form.text_field :name, class: "form-control", required: true, autofocus: new_record? %>
+  </div>
+
+  <div class="form-group">
+    <%= form.label :email, t("factorin_library.invitations.email") %>
+    <%= form.email_field :email, class: "form-control", required: true %>
+  </div>
+
+  <%= helpers.render "members/role_field", form: form, locked: false %>
+
+  <%= helpers.render "members/grant_fields", scope: param_key, library: library, rows: invitation.grants %>
+
+  <% if notice? %>
+    <div class="mb-6" data-invitation-notice><%= notice %></div>
+  <% end %>
+
+  <div class="form-group flex gap-2">
+    <%= form.button submit_label, class: "btn btn-primary" %>
+    <%= link_to t("factorin_library.cancel"), cancel_path, class: "btn btn-secondary" %>
+  </div>
+<% end %>

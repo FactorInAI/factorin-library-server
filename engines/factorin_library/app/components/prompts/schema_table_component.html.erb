@@ -1,0 +1,25 @@
+<div class="mt-2 overflow-x-auto">
+  <table class="<%= table_color_classes %> min-w-full divide-y border">
+    <thead class="<%= thead_color_classes %>">
+      <tr>
+        <th class="px-3 py-2 text-left text-label-sm font-medium text-muted-foreground uppercase"><%= label || t("factorin_library.prompts.schema_table.property") %></th>
+        <th class="px-3 py-2 text-left text-label-sm font-medium text-muted-foreground uppercase"><%= t("factorin_library.prompts.schema_table.type") %></th>
+        <th class="px-3 py-2 text-left text-label-sm font-medium text-muted-foreground uppercase"><%= t("factorin_library.prompts.schema_table.description") %></th>
+      </tr>
+    </thead>
+    <tbody class="<%= tbody_color_classes %> divide-y">
+      <% properties.each do |prop_name, prop_def| %>
+        <tr>
+          <td class="px-3 py-2 text-body-md font-mono"><%= prop_name %></td>
+          <td class="px-3 py-2 text-body-md">
+            <%= render Ui::StatusBadgeComponent.new(
+              status: "type_#{prop_def['type']}",
+              label: prop_def["type"]
+            ) %>
+          </td>
+          <td class="px-3 py-2 text-body-md text-muted-foreground"><%= prop_def["description"] || "-" %></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+</div>

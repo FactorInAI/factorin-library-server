@@ -1,0 +1,8 @@
+<div class="inline-flex items-stretch h-(--control-height-sm) overflow-hidden rounded-sm text-label-md font-medium border border-border bg-card divide-x divide-border"
+     role="group" aria-label="<%= t("factorin_library.files.view_mode.label") %>">
+  <% segments.each do |label, url, active| %>
+    <%= link_to label, url,
+        class: segment_classes(active),
+        aria: {current: active ? "true" : nil} %>
+  <% end %>
+</div>

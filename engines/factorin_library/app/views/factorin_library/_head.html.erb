@@ -1,0 +1,41 @@
+<%# The <head> of every page the engine's layout draws. A host adds its own
+    tags through the `head` region, which comes after the engine's basics and
+    ahead of its scripts and stylesheet: a host's script then loads before the
+    import map's, and the engine's stylesheet is the last word. %>
+<meta charset="utf-8">
+<title><%= page_title(content_for(:title)) %></title>
+<%# What the page is about, where a view says (content_for :description). %>
+<%= tag.meta(name: :description, content: content_for(:description)) if content_for?(:description) %>
+<%# A page in a Hotwire Native app does not zoom: the app's own chrome
+    scales, and a pinch would leave the web view out of step with it. %>
+<%= tag.meta name: "viewport", content: ["width=device-width, initial-scale=1", ("maximum-scale=1.0, user-scalable=0" if hotwire_native_app?)].compact.join(", ") %>
+<%= csrf_meta_tags %>
+<%= csp_meta_tag %>
+<%# A page is kept for back and forward, but never shown as a preview on a
+    forward visit, which would flash a stale page before the real one. A page
+    that must never be restored from the cache says so with
+    `content_for :turbo_cache_control, "no-cache"`: Turbo reads the first such
+    tag in <head>. %>
+<meta name="turbo-cache-control" content="<%= content_for(:turbo_cache_control).presence || "no-preview" %>">
+<%# The icons and the manifest are the engine's public files
+    (engines/factorin_library/public), served to anyone by every host. The
+    ICO says 32x32 rather than "any" so a browser that reads SVG prefers it;
+    Google's favicon lookup reads neither and takes the 96px PNG. %>
+<%= tag.link rel: :icon, href: "/favicon.ico", sizes: "32x32" %>
+<%= tag.link rel: :icon, href: "/icon.svg", type: "image/svg+xml" %>
+<%= tag.link rel: :icon, href: "/favicon-96x96.png", type: "image/png", sizes: "96x96" %>
+<%= tag.link rel: "apple-touch-icon", href: "/apple-touch-icon.png" %>
+<%= tag.link rel: :manifest, href: "/site.webmanifest" %>
+
+<%= yield :head %>
+
+<%= render "factorin_library/theme_script" %>
+<%= render "factorin_library/script_strings" %>
+<%= javascript_importmap_tags %>
+<%# The two families that set the first paint, Inter for every word of the
+    interface and Newsreader for the page's title, are preloaded so they come
+    ahead of the stylesheet's tail. JetBrains Mono is not: code is rarely
+    above the fold. %>
+<%= preload_link_tag asset_path("InterVariable.woff2"), as: "font", type: "font/woff2", crossorigin: "anonymous" %>
+<%= preload_link_tag asset_path("Newsreader.woff2"), as: "font", type: "font/woff2", crossorigin: "anonymous" %>
+<%= stylesheet_link_tag "tailwind", media: "all", "data-turbo-track": "reload" %>

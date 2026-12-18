@@ -1,0 +1,20 @@
+<% kind = ContentItem.kind_label("attachment") %>
+<% content_for :title, t("factorin_library.pages.new_title", model: kind.downcase) %>
+
+<%= render NewContent::PageComponent.new(
+    heading: t("factorin_library.pages.new_title", model: kind.downcase),
+    destination_path: @destination_path,
+    placeholder: ContentItem.untitled_name("attachment"),
+    navigate_frame: @navigate_frame,
+    upload: NewContent::PageComponent::Upload.new(
+      url: attachments_path,
+      field_name: "files[]",
+      accept: ContentItemUploading::ACCEPT,
+      max_file_size: AttachmentManager.max_size,
+      hint: NewContent::PageComponent.hint(
+        accepting: t("factorin_library.content_items.upload_accepting"), max_bytes: AttachmentManager.max_size),
+      destination: NewContent::PageComponent::Destination.new(
+        name: :folder_id, label: t("factorin_library.attachments.new.destination"),
+        hint: t("factorin_library.attachments.new.upload_hint"),
+        options: @folder_options,
+        selected: @folder_id))) %>

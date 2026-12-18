@@ -1,0 +1,38 @@
+<div
+  class="<%= container_classes %>"
+  <% unless readonly %> data-controller="license-selector"<% end %>>
+  <label class="subhead-label" <% unless readonly %>for="<%= form.field_id(:license, :select) %>"<% end %>>
+    <%= t("factorin_library.folders.license.label") %>
+  </label>
+  <% if readonly %>
+    <p class="text-label-md font-medium text-foreground"><%= display_value %></p>
+    <% if inherited? %>
+      <p class="text-body-sm text-muted-foreground mt-1"><%= t("factorin_library.folders.license.inherited_from_html", name: inherited_from.name) %></p>
+    <% end %>
+  <% else %>
+    <% if inherited? %>
+      <p class="text-body-sm text-muted-foreground mb-2"><%= t("factorin_library.folders.license.inherited_hint_html", license: inherited_license, name: inherited_from.name) %></p>
+    <% end %>
+    <%# Hidden field holds the actual submitted value %>
+    <%= form.hidden_field :license, value: value, data: { license_selector_target: "hidden" } %>
+    <div data-action="listbox:select->license-selector#change">
+      <%= render Ui::ListboxComponent.new(
+            name: nil,
+            id: form.field_id(:license, :select),
+            selected_id: custom? ? "__custom__" : select_value,
+            options: Folders::LicenseFieldComponent::LICENSES.map { |lic| {id: lic, label: lic} } +
+              [{id: "__custom__", label: t("factorin_library.folders.license.custom")}]) %>
+    </div>
+    <div data-license-selector-target="customContainer" class="<%= custom? ? '' : 'hidden' %> mt-2">
+      <input type="text"
+              id="<%= form.field_id(:license, :custom) %>"
+              aria-label="<%= t("factorin_library.folders.license.custom_label") %>"
+              data-license-selector-target="customInput"
+              data-action="input->license-selector#customChanged"
+              value="<%= custom? ? value : '' %>"
+              placeholder="<%= t("factorin_library.folders.license.custom_placeholder") %>"
+              autocomplete="off"
+              class="w-full text-body-md font-mono bg-transparent border border-border rounded-sm px-2 py-1 text-foreground focus:ring-2 focus:ring-ring">
+    </div>
+  <% end %>
+</div>

@@ -1,0 +1,10 @@
+<%# What a frame shows for an address with nothing at it (render_not_found):
+    a link to a file that was never made, or was moved or archived since. %>
+<% content_for :title, t("factorin_library.pages.not_found.title") %>
+<div class="p-6">
+  <%= render Ui::EmptyStateComponent.new(
+        variant: :panel,
+        icon: :question,
+        message: t("factorin_library.pages.not_found.title"),
+        description: t("factorin_library.pages.not_found.description")) %>
+</div>

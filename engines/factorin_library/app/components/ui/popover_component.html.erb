@@ -1,0 +1,20 @@
+<div
+  class="inline-block relative"
+  data-controller="popover"
+  data-action="mouseenter->popover#show mouseleave->popover#hide">
+  <span
+    class="cursor-pointer underline decoration-border underline-offset-[5px] hover:decoration-current">
+    <%= popover_trigger || t("factorin_library.ui.popover.trigger") %>
+  </span>
+  <div
+    data-popover-target="content"
+    class="hidden absolute z-50 bottom-full transform <%= align_classes %> mb-2 <%= width %> bg-card border border-border rounded-md shadow-floating p-3 after:absolute after:inset-x-0 after:top-full after:h-3 after:content-['']"
+    data-transition-enter="transition ease-out duration-200"
+    data-transition-enter-from="opacity-0 translate-y-1"
+    data-transition-enter-to="opacity-100 translate-y-0"
+    data-transition-leave="transition ease-in duration-150"
+    data-transition-leave-from="opacity-100 translate-y-0"
+    data-transition-leave-to="opacity-0 translate-y-1">
+      <%= popover_content %>
+  </div>
+</div>

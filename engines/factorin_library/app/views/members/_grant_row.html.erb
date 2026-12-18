@@ -1,0 +1,16 @@
+<%# One folder and the role on it (members/_grant_fields). The
+    template copy carries the index NEW_ROW, which folder_grants_controller.js
+    makes unique when it adds the row. %>
+<li class="flex items-center gap-2" data-folder-grants-target="row" data-folder-grant-row>
+  <div class="flex-1 min-w-0">
+    <%= render Ui::ListboxComponent.new(name: "#{scope}[grants][#{index}][folder_id]", selected_id: folder_id, options: folders,
+          placeholder: t("factorin_library.folder_grants.choose"), searchable: true, search_placeholder: t("factorin_library.folder_grants.filter"),
+          visible_limit: 50) %>
+  </div>
+  <div class="w-36 shrink-0">
+    <%= select_tag "#{scope}[grants][#{index}][role]", options_for_select(roles, role), class: "form-control", aria: { label: t("factorin_library.folder_grants.role") } %>
+  </div>
+  <button type="button" class="btn btn-secondary shrink-0" data-action="folder-grants#remove" aria-label="<%= t("factorin_library.folder_grants.remove") %>" title="<%= t("factorin_library.folder_grants.remove") %>">
+    <%= render Ui::IconComponent.new(:x) %>
+  </button>
+</li>

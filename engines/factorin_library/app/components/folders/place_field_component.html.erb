@@ -1,0 +1,18 @@
+<div class="<%= container_classes %> px-8 py-4 shrink-0 border-b border-border">
+  <label class="subhead-label">
+    <%= t("factorin_library.folders.place.label") %>
+  </label>
+  <% if readonly %>
+    <div class="flex items-center gap-1 text-label-md font-mono font-medium text-disabled-foreground">
+      <%= render Ui::IconComponent.new(:folder_open) %>
+      <div class="flex-1 truncate"><%= selected_path.presence || t("factorin_library.folders.place.root") %></div>
+    </div>
+  <% else %>
+    <%= render Ui::ListboxComponent.new(
+          name: form.field_name(field),
+          selected_id: value,
+          searchable: folder_options.size > 8,
+          options: (root_offered? ? [{id: "", label: t("factorin_library.folders.place.root"), muted: true}] : []) +
+            folder_options.map { |path, id| {id: id, label: path} }) %>
+  <% end %>
+</div>

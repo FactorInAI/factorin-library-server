@@ -1,0 +1,18 @@
+<div class="<%= container_classes %> my-4 p-4 flex items-start gap-3 rounded-sm text-body-md">
+  <%= render Ui::IconComponent.new(icon_name, class: "size-7") %>
+  <div class="flex-1">
+    <% if @title.present? %>
+      <h4 class="mb-1"><%= @title %></h4>
+    <% end %>
+    <% if messages.size == 1 %>
+      <p class="mt-2 font-medium whitespace-pre-wrap"><%= messages.first %></p>
+    <% else %>
+      <p class="font-medium my-2"><%= t("factorin_library.ui.alert.errors_prohibited", count: messages.size) %></p>
+      <ul class="list-disc list-inside space-y-0.5">
+        <% messages.each do |msg| %>
+          <li><%= msg %></li>
+        <% end %>
+      </ul>
+    <% end %>
+  </div>
+</div>

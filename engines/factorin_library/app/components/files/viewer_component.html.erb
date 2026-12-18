@@ -1,0 +1,214 @@
+<div class="flex flex-col flex-1 min-h-0 h-full">
+
+  <%= banner if banner? %>
+
+  <% if chrome? %>
+    <%= render Pages::PathBarComponent.new(
+      file_path: file_path,
+      file_size: display_file_size,
+      item: source.item,
+      mono: source.mono?) do |bar| %>
+    <% bar.with_actions do %>
+      <%= mode_toggle %>
+      <% if viewer_editable && editable? %>
+        <%= link_to t("factorin_library.pages.edit"),
+          edit_url,
+          class: "btn btn-secondary btn-sm" %>
+      <% end %>
+      <% if download_url %>
+        <%= link_to t("factorin_library.files.viewer.download"), download_url,
+            class: "btn btn-secondary btn-sm",
+            data: { turbo: false } %>
+      <% end %>
+    <% end %>
+    <% end %>
+  <% end %>
+
+  <%= render Ui::ScrollPaneComponent.new do |component| %>
+    <% component.with_pane_content do %>
+      <% if mode == :preview %>
+        <% if too_large? %>
+          <div class="flex-1 h-full w-full flex flex-col items-center justify-center text-muted-foreground p-8">
+            <%= render Ui::IconComponent.new(:file_arrow_up, class: "text-display-lg mb-4") %>
+            <p class="text-body-lg font-medium text-foreground"><%= t("factorin_library.files.viewer.too_large_to_preview") %></p>
+            <p class="text-body-md mt-2"><%= t("factorin_library.files.viewer.preview_limit", size: number_to_human_size(file_size)) %></p>
+            <% if download_url %>
+              <%= link_to t("factorin_library.files.viewer.download"), download_url, class: "btn btn-secondary btn-sm mt-4", data: { turbo: false } %>
+            <% end %>
+          </div>
+        <% elsif binary_preview_type?(preview_type) %>
+          <% file_url = download_url&.sub(/download=true/, "") %>
+          <% iframe_classes = "flex-1 min-h-0 min-w-0 h-full w-full border-0 bg-card" %>
+          <% case preview_type %>
+            <% when :image %>
+            <div class="flex-1 h-full w-full overflow-hidden bg-card flex items-center justify-center p-4">
+              <%= image_tag file_url, alt: filename, class: "max-w-full max-h-full object-contain" %>
+            </div>
+          <% when :pdf %>
+            <iframe src="<%= file_url %>" class="<%= iframe_classes %>" title="<%= filename %>"></iframe>
+          <% when :audio %>
+            <div class="flex-1 h-full w-full overflow-hidden bg-card flex items-center justify-center p-8">
+              <div class="flex flex-col items-center gap-4 w-full max-w-lg">
+                <%= render Ui::IconComponent.new(:waveform, class: "text-display-lg text-disabled-foreground") %>
+                <p class="text-label-md font-medium text-muted-foreground"><%= filename %></p>
+                <audio controls class="w-full" src="<%= file_url %>">
+                  <%= t("factorin_library.files.viewer.audio_unsupported") %>
+                </audio>
+              </div>
+            </div>
+          <% when :video %>
+            <div class="flex-1 h-full w-full overflow-hidden bg-card flex items-center justify-center p-4">
+              <video controls class="max-w-full max-h-full" src="<%= file_url %>">
+                <%= t("factorin_library.files.viewer.video_unsupported") %>
+              </video>
+            </div>
+          <% when :office %>
+            <%= render Files::UnpreviewableComponent.new(download_url: download_url) %>
+          <% when :html %>
+            <%# Prefer srcdoc (the bytes as given, edits included) over the src URL.
+                Scripts run, in an opaque origin: allow-scripts and never
+                allow-same-origin. Together they would let a file's script read
+                the app's cookies, call the app as the viewer, and lift its own
+                sandbox — and the file may be anyone's, another member's or an AI
+                app's. Alone, a page's own JS works and touches nothing of ours. %>
+            <% if file_content.present? %>
+              <iframe srcdoc="<%= file_content %>" sandbox="allow-scripts" referrerpolicy="no-referrer" class="<%= iframe_classes %>" title="<%= filename %>"></iframe>
+            <% elsif file_url.present? %>
+              <iframe src="<%= file_url %>" sandbox="allow-scripts" referrerpolicy="no-referrer" class="<%= iframe_classes %>" title="<%= filename %>"></iframe>
+            <% else %>
+              <div class="flex-1 h-full w-full flex items-center justify-center text-disabled-foreground p-8">
+                <p class="text-body-md"><%= t("factorin_library.files.viewer.preview_unavailable") %></p>
+              </div>
+            <% end %>
+          <% else %>
+            <div class="flex-1 h-full w-full overflow-auto p-4">
+              <pre class="text-body-md font-mono text-foreground whitespace-pre-wrap">
+                <%= t("factorin_library.files.viewer.binary_file_html", url: download_url) %>
+              </pre>
+            </div>
+          <% end %>
+        <% elsif file_content %>
+          <% case preview_type %>
+            <% when :markdown %>
+            <div class="flex-1 h-full w-full overflow-auto p-6 bg-background">
+              <div class="prose dark:prose-invert max-w-none">
+                <%= render_markdown_with_links(file_content) %>
+              </div>
+            </div>
+          <% when :csv %>
+            <% rows = csv_rows %>
+            <% if rows&.headers&.any? %>
+              <div class="flex-1 h-full w-full overflow-auto">
+                <table class="min-w-full text-body-md border-collapse">
+                  <thead class="sticky top-0 bg-card z-10">
+                    <tr>
+                      <% rows.headers.each do |header| %>
+                        <th class="px-3 py-2 text-left font-medium text-foreground border-b border-r border-border whitespace-nowrap"><%= header %></th>
+                      <% end %>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <% rows.each do |row| %>
+                      <tr class="even:bg-muted even:bg-muted/40 hover:bg-info-container">
+                        <% row.each do |_, val| %>
+                          <td class="px-3 py-1.5 font-mono text-foreground border-b border-r border-border whitespace-nowrap max-w-xs truncate"><%= val %></td>
+                        <% end %>
+                      </tr>
+                    <% end %>
+                  </tbody>
+                </table>
+              </div>
+            <% else %>
+              <div class="flex-1 h-full w-full overflow-auto p-4">
+                <pre class="text-body-md font-mono text-foreground whitespace-pre"><%= file_content.lines.first(100).join %></pre>
+              </div>
+            <% end %>
+          <% when :notebook %>
+            <% cells = notebook_cells %>
+            <% if cells %>
+              <div class="flex-1 h-full w-full overflow-auto p-4 bg-background space-y-3">
+                <% cells.each_with_index do |cell, idx| %>
+                  <% source = Array(cell["source"]).join %>
+                  <% if cell["cell_type"] == "markdown" %>
+                    <div class="prose dark:prose-invert max-w-none px-2">
+                      <%= render_markdown_with_links(source) %>
+                    </div>
+                  <% elsif cell["cell_type"] == "code" %>
+                    <div class="rounded-sm border border-border overflow-hidden text-body-md">
+                      <div class="flex items-center gap-2 px-3 py-1 bg-card border-b border-border">
+                        <span class="font-mono text-body-sm text-info"><%= t("factorin_library.files.viewer.notebook_in", number: idx + 1) %></span>
+                      </div>
+                      <pre class="p-3 font-mono text-foreground bg-background overflow-x-auto m-0"><%= source %></pre>
+                      <% Array(cell["outputs"]).each do |output| %>
+                        <% out_text = case output["output_type"]
+                          when "stream" then Array(output["text"]).join
+                          when "execute_result", "display_data"
+                            Array(output.dig("data", "text/plain")).join
+                          end %>
+                        <% if out_text.present? %>
+                          <div class="border-t border-border">
+                            <div class="px-3 py-1 bg-card border-b border-border">
+                              <span class="font-mono text-body-sm text-muted-foreground"><%= t("factorin_library.files.viewer.notebook_out", number: idx + 1) %></span>
+                            </div>
+                            <pre class="p-3 font-mono text-muted-foreground bg-background overflow-x-auto m-0"><%= out_text %></pre>
+                          </div>
+                        <% end %>
+                      <% end %>
+                    </div>
+                  <% end %>
+                <% end %>
+              </div>
+            <% else %>
+              <div class="flex-1 h-full w-full flex items-center justify-center text-disabled-foreground p-8">
+                <p class="text-body-md"><%= t("factorin_library.files.viewer.notebook_unrenderable") %></p>
+              </div>
+            <% end %>
+          <% else %>
+            <%# Non-visual type in preview mode — fall back to readonly code view %>
+            <div class="flex-1 min-h-0 min-w-0 flex flex-col h-full w-full">
+              <%= fields do |form| %>
+                <%= render Ui::CodeEditorComponent.new(
+                    form: form,
+                    field_name: :content,
+                    value: file_content,
+                    textarea_id: "file_viewer_preview_content",
+                    readonly: true,
+                    language: language) %>
+              <% end %>
+            </div>
+          <% end %>
+        <% else %>
+          <%= render Files::UnpreviewableComponent.new(download_url: download_url) %>
+        <% end %>
+
+      <% else %>
+        <%# :view mode (default) — readonly CodeMirror via Ui::CodeEditorComponent %>
+        <% if too_large? %>
+          <div class="flex-1 h-full w-full flex flex-col items-center justify-center text-muted-foreground p-8">
+            <%= render Ui::IconComponent.new(:file_arrow_up, class: "text-display-lg mb-4") %>
+            <p class="text-body-lg font-medium text-foreground"><%= t("factorin_library.files.viewer.too_large_to_display") %></p>
+            <p class="text-body-md mt-2"><%= t("factorin_library.files.viewer.display_limit", size: number_to_human_size(file_size), limit: number_to_human_size(max_preview_size)) %></p>
+            <% if download_url %>
+              <%= link_to t("factorin_library.files.viewer.download"), download_url, class: "btn btn-secondary btn-sm mt-4", data: { turbo: false } %>
+            <% end %>
+          </div>
+        <% elsif file_content %>
+          <div class="flex-1 min-h-0 min-w-0 flex flex-col h-full w-full">
+            <%= fields do |form| %>
+              <%= render Ui::CodeEditorComponent.new(
+                  form: form,
+                  field_name: :content,
+                  value: file_content,
+                  textarea_id: "file_viewer_content",
+                  readonly: true,
+                  language: language) %>
+            <% end %>
+          </div>
+        <% else %>
+          <%= render Files::UnpreviewableComponent.new(download_url: download_url) %>
+        <% end %>
+      <% end %>
+    <% end %>
+  <% end %>
+
+</div>

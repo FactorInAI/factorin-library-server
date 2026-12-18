@@ -1,0 +1,108 @@
+/* Tabs: the .tab-nav link strip a host's tabbed pages draw, and the
+   bordered .segmented-control whose segments are usually labels around
+   sr-only radios. The engine's own Ui::TabsComponent is utilities only and
+   uses neither. */
+
+.tab-nav {
+  display: none;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--color-border);
+
+  @media (min-width: 640px) {
+    display: flex;
+  }
+
+  & > * + * {
+    margin-left: 32px;
+  }
+
+  & [data-tabs-target="tab"] {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    white-space: nowrap;
+    padding: 16px 4px;
+    font-size: var(--text-label-md);
+    line-height: var(--text-label-md--line-height);
+    font-weight: var(--font-weight-medium);
+    font-style: normal;
+    border-color: transparent;
+    color: var(--color-muted-foreground);
+    text-decoration: none;
+    cursor: pointer;
+
+    &:hover {
+      color: var(--color-foreground);
+      border-bottom: 2px solid var(--color-border);
+    }
+
+    &:focus,
+    &:focus-visible {
+      border-radius: var(--radius-md);
+      border: 2px solid var(--color-ring);
+      color: var(--color-foreground);
+    }
+
+    &[data-active="true"] {
+      border-bottom: 2px solid var(--color-foreground);
+      color: var(--color-foreground);
+
+      &:hover {
+        border-bottom: 2px solid var(--color-foreground);
+        color: var(--color-foreground);
+      }
+
+      &:focus,
+      &:focus-visible {
+        border-radius: var(--radius-md);
+        border: 2px solid var(--color-foreground);
+      }
+    }
+  }
+}
+
+.segmented-control {
+  display: flex;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+
+  /* The divider between segments. */
+  & > * + * {
+    border-left: 1px solid var(--color-border);
+  }
+}
+
+.segmented-tab {
+  /* Keeps the sr-only radio inside the tab, so focusing it does not scroll
+     the document. */
+  position: relative;
+  flex: 1 1 0%;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* Cancels the bare label margin. */
+  margin-bottom: 0;
+  padding: 10px 8px;
+  background-color: var(--color-card);
+  color: var(--color-muted-foreground);
+  cursor: pointer;
+  user-select: none;
+
+  &:hover {
+    background-color: var(--color-muted);
+  }
+
+  /* A bottom rule drawn as a shadow, so nothing shifts. The selected ground
+     and ink come from .is-selectable in selected.css. */
+  &:has(:checked),
+  &.is-selected {
+    box-shadow: inset 0 -2px 0 var(--color-foreground);
+  }
+
+  &:has(:focus-visible) {
+    outline: 2px solid var(--color-ring);
+    outline-offset: -2px;
+  }
+}

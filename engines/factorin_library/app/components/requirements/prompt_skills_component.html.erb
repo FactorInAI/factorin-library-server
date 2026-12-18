@@ -1,0 +1,24 @@
+<div class="px-8 py-4 shrink-0 border-b border-border">
+  <label class="subhead-label flex items-center gap-1">
+    <%= t("factorin_library.requirements.prompt_skills.label") %>
+    <span data-controller="tooltip"
+          data-tooltip-content-value="<%= t("factorin_library.requirements.prompt_skills.tooltip") %>"
+          data-tooltip-placement-value="top-start"
+          class="inline-flex">
+      <%= render Ui::IconComponent.new(:question, class: "text-disabled-foreground") %>
+    </span>
+  </label>
+
+  <%= render Requirements::SkillPickerComponent.new(
+    skill_indexes: ordered_skill_indexes,
+    search_url: (search_skills_url unless readonly),
+    field_name: "prompt[skill_requirement_ids]",
+    readonly: readonly
+  ) %>
+
+  <%= render issues %>
+
+  <% unless readonly %>
+    <p class="text-body-sm text-muted-foreground mt-1"><%= t("factorin_library.requirements.prompt_skills.hint") %></p>
+  <% end %>
+</div>

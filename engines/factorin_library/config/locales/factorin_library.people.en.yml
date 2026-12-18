@@ -1,0 +1,11 @@
+# A library's people: the People page's own marks and the invitation email's plain-text lines (Members::, LibraryInvitationMailer).
+en:
+  factorin_library:
+    members:
+      list:
+        # After the viewer's own name on the People page.
+        you_marker: "(you)"
+    invitation_mail:
+      text:
+        # The plain-text email's link line, where the HTML one links the words.
+        accept_line: "Accept the invitation: %{url}"

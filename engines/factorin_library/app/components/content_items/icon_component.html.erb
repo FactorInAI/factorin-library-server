@@ -1,0 +1,12 @@
+<% if (icon = marker_icon) %>
+  <%= render icon %>
+<% elsif folder? %>
+  <%= render folder_icon %>
+<% elsif sprite_icon %>
+  <%= render rest_icon %>
+<% else %>
+  <%# A library file goes graphite: an attachment among notes and prompts, a
+      skill's support file among its siblings. A file from anywhere else keeps
+      its extension hue, which is the only thing it has to say about itself. %>
+  <%= render Ui::FileIconComponent.new(filename: filename, mono: mono?) %>
+<% end %>

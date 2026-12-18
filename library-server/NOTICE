@@ -1,0 +1,25 @@
+FactorIn library server
+Copyright (C) 2026 Junket Holdings, LLC
+
+This program is free software: you can redistribute it and/or modify it under
+the terms of the GNU Affero General Public License, version 3 only, as
+published by the Free Software Foundation. See LICENSE.
+
+This program is distributed in the hope that it will be useful, but WITHOUT
+ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
+FOR A PARTICULAR PURPOSE. See the GNU Affero General Public License for more
+details.
+
+If you run a modified version of this program on a server and let people
+interact with it over a network, section 13 of the license requires you to
+offer them its complete source code.
+
+It runs the FactorIn library core (the factorin_library engine), which is
+under the same license and carries its own NOTICE for the third-party code
+it vendors.
+
+Trademarks. The license covers the code, not the FactorIn name, logotype or
+mark. See TRADEMARKS.md.
+
+Contributions are accepted under the FactorIn Contributor License Agreement.
+See CLA.md at the root of the repository.

@@ -1,0 +1,41 @@
+<%# data-path-bar is the hook for "this page draws one path bar": a test counts
+    it rather than mono text, which the folder selector's readonly path wears
+    as well. %>
+<div
+  class="shrink-0 px-4 h-12 flex items-center justify-between gap-4 bg-card border-b border-border"
+  data-path-bar
+  data-turbo>
+  <div class="flex-1 min-w-0 text-body-sm font-mono flex items-center gap-2">
+    <% if icon_item %>
+      <%= render Pages::PathBarIconComponent.new(item: icon_item, icon: icon) %>
+    <% else %>
+      <%= render icon %>
+    <% end %>
+    <%# `direction: rtl` is here to put the ellipsis on the *left*, so a long
+        path loses its start rather than the filename you are looking at. It has
+        one side effect, and <bdi> is the fix for it: an RTL paragraph reorders
+        its content by the Unicode bidi algorithm, and a leading digit is a
+        number rather than a letter, so "0 Tasks/a.md" would reorder on screen to
+        "Tasks/a.md 0" while the DOM says the right thing. <bdi>
+        isolates the path into its own LTR paragraph — the truncation side is
+        the block's, the reading order is the path's. %>
+    <%# The path box shrinks to its text rather than taking the row, so a
+        badge parks right after the file name; the spacer after it keeps the
+        size at the end of the row. %>
+    <div class="min-w-0 font-medium text-foreground truncate text-end" style="direction: rtl;">
+      <bdi dir="ltr"><%= @file_path %></bdi>
+    </div>
+    <% badges.each do |badge| %>
+      <%= badge %>
+    <% end %>
+    <div class="flex-1"></div>
+     <% if @file_size.present? %>
+       <div class="text-muted-foreground">(<%= number_to_human_size(@file_size) %>)</div>
+     <% end %>
+  </div>
+  <% if actions %>
+    <div class="flex items-center gap-0.5">
+      <%= actions %>
+    </div>
+  <% end %>
+</div>

@@ -1,0 +1,21 @@
+<div
+  class="<%= container_classes %> px-8 py-4 shrink-0 border-b border-border">
+  <label class="subhead-label">
+    <%= label %>
+  </label>
+  <% if readonly %>
+    <%# Text, not a readonly <textarea>, for the same reason the license
+        selector beside it renders text: a readonly field still SUBMITS, so a
+        license-only save at a mirror root would carry the repository's
+        description along with it and be refused for editing the manifest
+        (SkillManager#update!). Readonly means it is not a field. %>
+    <p class="text-label-md font-medium text-foreground whitespace-pre-line"><%= value %></p>
+  <% else %>
+    <%= form.text_area field,
+        value: value,
+        placeholder: placeholder,
+        required: required,
+        rows: 3,
+        class: "w-full text-label-md font-medium text-foreground bg-transparent border-none outline-none focus:ring-0 p-0 resize-none field-sizing-content placeholder:text-disabled-foreground" %>
+  <% end %>
+</div>

@@ -1,0 +1,41 @@
+/* The three families, self-hosted.
+ *
+ * `--font-sans` names InterVariable, and nothing else fetches it: without
+ * these faces every page renders in whatever `system-ui` resolves to.
+ *
+ * Self-hosted rather than fetched from a CDN, as the engine's icons are
+ * inlined outright. No third-party request on the render path.
+ *
+ * Latin subsets only — ~494 KB for all three, and `font-display: swap` so a
+ * cold cache shows text immediately in the fallback rather than nothing.
+ *
+ * Newsreader is one variable file covering 400 and 500 (Google serves the same
+ * bytes for both weights), so it declares a
+ * weight RANGE. Inter is the canonical variable build from rsms.me, which is
+ * what carries the `cv02/cv03/cv04/cv11` stylistic sets `--font-sans` asks for.
+ *
+ * Licenses ship beside the files: Inter and JetBrains Mono and Newsreader are
+ * all OFL. */
+@font-face {
+  font-family: InterVariable;
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("InterVariable.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: Newsreader;
+  font-style: normal;
+  font-weight: 400 500;
+  font-display: swap;
+  src: url("Newsreader.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "JetBrains Mono";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("JetBrainsMono.woff2") format("woff2");
+}

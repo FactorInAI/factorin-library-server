@@ -1,0 +1,9 @@
+<div class="mt-4 space-y-4" data-mirror-settings>
+  <div>
+    <%= render auto_sync_switch %>
+    <p class="text-body-md text-muted-foreground mt-1"><%= t("factorin_library.mirrors.sync_nightly_hint") %></p>
+  </div>
+  <% if (component = extra) %>
+    <%= render component %>
+  <% end %>
+</div>

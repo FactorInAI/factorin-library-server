@@ -1,0 +1,16 @@
+<% content_for :title, t("factorin_library.skills.title", label: @skill.label) %>
+<% content_for :description, @skill.description.to_s.truncate(160) if @skill.description.present? %>
+
+<%= render Folders::PageComponent.new(
+  folder: @skill.folder,
+  form_object: @skill_form,
+  library: @skill.library,
+  skill: @skill,
+  readonly: @readonly,
+  viewer_editable: viewer_editable,
+  member: viewer_member,
+  annotatable: viewer_annotatable,
+  histories: viewer_histories,
+  archivable: viewer_archivable,
+  access: @content_access,
+  placeable: @content_access.nil? || @content_access.allows?(:rename)) %>

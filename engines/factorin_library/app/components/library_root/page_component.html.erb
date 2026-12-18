@@ -1,0 +1,51 @@
+<div class="p-6 space-y-4">
+  <% if closed? %>
+    <% if notice? %>
+      <%= notice %>
+    <% else %>
+      <%= render Ui::AlertComponent.new(variant: :warning, message: closed_message) %>
+    <% end %>
+  <% end %>
+
+  <%# The library's own actions are the page's: they are about the place, not
+      one kind of thing in it, so they stand beside its name, admins only. %>
+  <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+    <h1><%= library.name %></h1>
+    <% if actions? %>
+      <div class="flex items-center gap-2">
+        <% if settings_path %>
+          <%= link_to t("factorin_library.library_root.edit_library"), settings_path, class: "btn btn-sm btn-secondary", data: {turbo_frame: "_top"} %>
+        <% end %>
+        <% if export_path %>
+          <%= link_to t("factorin_library.library_root.export_zip"), export_path, class: "btn btn-sm btn-secondary", data: {turbo: false} %>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+
+  <% before_sections.each do |section| %>
+    <%= section %>
+  <% end %>
+
+  <%# Alphabetical, and the same order the tree's menu offers the kinds. A
+      kind is a filter on the library root and a thing you can make there, so
+      each section links to both. %>
+  <div id="library" class="space-y-8">
+    <% sections.each do |section| %>
+      <% title = title_for(section) %>
+      <% empty_message = t("factorin_library.library_root.empty", kinds: title.downcase) %>
+      <%# How many the library holds, not how many the recap shows. Add comes
+          before View all: making one is the reason somebody is here, and it
+          is the only action an empty section can offer. %>
+      <%= render Ui::SectionComponent.new(
+            title: title, count: section[:count], empty: empty_message,
+            tag: :section, classes: nil,
+            actions: [
+              (link_to(t("factorin_library.library_root.add", kind: ContentItem.kind_label(section[:kind]).downcase), add_path(section), class: "action-link text-body-sm") if adds?),
+              (link_to(t("factorin_library.library_root.view_all"), view_all_path(section), class: "action-link text-body-sm", data: {turbo: false}) if section[:records].any?)
+            ]) do %>
+        <%= render Ui::ResourceListComponent.new(items: rows_for(section), empty_message: empty_message) %>
+      <% end %>
+    <% end %>
+  </div>
+</div>

@@ -1,0 +1,7 @@
+<div class="p-6">
+  <% if notice? %>
+    <%= notice %>
+  <% else %>
+    <%= render Ui::AlertComponent.new(variant: :warning, title: title, message: closed_message) %>
+  <% end %>
+</div>

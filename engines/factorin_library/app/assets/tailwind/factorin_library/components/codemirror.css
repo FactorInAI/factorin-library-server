@@ -1,0 +1,434 @@
+/* CodeMirror 6 editor styles
+ *
+ * Styling decision matrix — two systems, two rules:
+ *
+ * 1. Structural .cm-* classes (e.g. .cm-editor, .cm-scroller, .cm-gutters)
+ *    → Style here with Tailwind @apply or plain CSS.
+ *    These are stable class names emitted by CM regardless of language or theme.
+ *
+ * 2. Syntax-token highlight classes
+ *    a. EditorView.theme() — generates scoped ͼ-prefixed classes at runtime.
+ *       CM appends these as inline <style> tags AFTER our stylesheet, so they
+ *       cannot be overridden from here without !important. Avoid this API.
+ *    b. HighlightStyle.define([{ tag, style }]) — also generates ͼ classes.
+ *       Cannot be targeted from external CSS.
+ *    c. HighlightStyle.define([{ tag, class: "cm-prose-X" }]) ← we use this.
+ *       Emits stable class names at specificity 0,1,0. Scoping under .cm-editor
+ *       raises our rules to 0,2,0 — sufficient to beat the ͼ-scoped rules.
+ *       Exception: live preview ships its own base HighlightStyle whose <style>
+ *       tag is unlayered (injected at runtime, outside our layer(components)).
+ *       Unlayered styles beat layered ones regardless of specificity, so any
+ *       property that its base style sets requires !important here.
+ *
+ * Summary: structural selectors live here; token styles belong in the
+ * JS controller via HighlightStyle + class: option; then styled here as
+ * .cm-prose-* under .cm-editor for the necessary specificity bump.
+ *
+ * Prose color inheritance — .cm-prose-* rules use CSS custom properties
+ * (var(--color-foreground), var(--color-primary), var(--color-muted), etc.) from
+ * this stylesheet's themes/light.css and dark.css rather than Tailwind
+ * color utilities. This makes dark mode automatic — no dark: variants needed.
+ * Heading font-size/weight values mirror the .h1–.h4 rules in typography.css.
+ */
+
+/* ─── Structural ──────────────────────────────────────────────────────────── */
+
+.cm-editor {
+  @apply text-body-md border border-border rounded-sm;
+  background-color: transparent !important;
+}
+
+.cm-editor.cm-focused {
+  outline: 2px solid var(--color-ring) !important;
+  outline-offset: 0px !important;
+}
+
+.cm-editor .cm-scroller {
+  @apply overflow-auto;
+  font-family: inherit;
+}
+
+.cm-editor .cm-content {
+  min-height: 6rem;
+  padding: 0.5rem;
+}
+
+/* ─── Layout variants ─────────────────────────────────────────────────────── */
+
+/* File preview: fill container height */
+.code-highlight-container .cm-editor {
+  height: 100%;
+}
+
+/* Full-height borderless variant (e.g. content editor pane) */
+.cm-full-height {
+  .cm-editor {
+    border: none !important;
+    border-radius: 0 !important;
+    &.cm-focused {
+      outline: none !important;
+    }
+    .cm-gutters {
+      @apply w-10 !bg-muted border-r !border-border;
+    }
+    .cm-content {
+      padding: 1rem !important;
+    }
+  }
+}
+
+/* ─── Live-preview syntax hiding ──────────────────────────────────────────── */
+
+/* Hidden marks are replaced, not styled away (engines/factorin_library/vendor/codemirror/live_preview/
+ * rich_edit.js), so there is no class to hide here. */
+
+/* ─── Prose typography (.cm-prose-* assigned by HighlightStyle in controller) */
+/* Specificity 0,2,0 beats the fork's ͼ-scoped rules at 0,1,0 — no !important  */
+/* Colors use theme vars (light.css / dark.css) so dark mode is free.           */
+
+/* A document is the person's data, not FactorIn's brand, so its type is not
+   held to the app's scale or its two weights (bin/check-design exempts this
+   file's sizes). Headings are sans, never Newsreader: the family comes from
+   live preview's base style (live_preview/highlight_style.js) and nothing here
+   sets one. Every level is bold, so even h4-h6 read apart from body text.
+   h1 is 32px, a step under the page title bar above it; h4 is body size. */
+.cm-editor .cm-prose-h1,
+.cm-editor .cm-prose-h2,
+.cm-editor .cm-prose-h3,
+.cm-editor .cm-prose-h4,
+.cm-editor .cm-prose-h5,
+.cm-editor .cm-prose-h6 {
+  font-weight: bold;
+  color: var(--color-foreground);
+}
+
+.cm-editor .cm-prose-h1 {
+  font-size: 32px;
+  letter-spacing: -0.01em;
+  line-height: 1.2;
+}
+
+.cm-editor .cm-prose-h2 {
+  font-size: var(--text-headline-lg);
+  line-height: var(--text-headline-lg--line-height);
+}
+
+.cm-editor .cm-prose-h3 {
+  font-size: var(--text-headline-md);
+  line-height: var(--text-headline-md--line-height);
+}
+
+.cm-editor .cm-prose-h4 {
+  font-size: var(--text-body-lg);
+  line-height: var(--text-label-md--line-height);
+}
+
+.cm-editor .cm-prose-h5,
+.cm-editor .cm-prose-h6 {
+  font-size: var(--text-label-md);
+  line-height: var(--text-label-md--line-height);
+}
+
+.cm-editor .cm-prose-body,
+.cm-editor .cm-prose-em,
+.cm-editor .cm-prose-strong {
+  @apply text-body-lg;
+  color: var(--color-foreground);
+  /* live preview's base style injects font-family:sans-serif for tags.content in an unlayered <style> tag. */
+  font-family: var(--font-sans);
+}
+
+.cm-editor .cm-prose-em {
+  font-style: italic;
+  color: var(--color-foreground);
+}
+
+.cm-editor .cm-prose-strong {
+  font-weight: var(--font-weight-medium);
+  color: var(--color-foreground);
+}
+
+/* List markers (- * 1.) — cursor ON the mark: styled via cm-prose-list-mark.
+ * cursor AWAY from bullet mark: replaced by a cm-bullet-sym widget (JS ViewPlugin).
+ * Using a real DOM node avoids ::after color inheritance issues inside contenteditable. */
+.cm-editor .cm-prose-list-mark {
+  @apply text-disabled-foreground font-medium;
+}
+
+/* cm-bullet-sym is a WidgetType DOM node injected by the bulletPlugin ViewPlugin in
+ * codemirror_editor_controller.js. It replaces the raw "-"/"*" ListMark character when
+ * the cursor is away from it. Plain element rules — no ::after, no inheritance tricks —
+ * because ::after color inside contenteditable is unreliable across browsers.
+ * It takes the same disabled ink as the ListMark rule above, in both themes. */
+.cm-editor .cm-bullet-sym {
+  color: var(--color-disabled-foreground);
+  font-weight: var(--font-weight-medium);
+}
+
+/* Task-list checkbox — a real <input type=checkbox> injected by the checkboxPlugin
+ * ViewPlugin (codemirror_editor_controller.js) in place of the "- [ ]" / "- [x]" prefix.
+ * Disabled on readonly documents (presentational); enabled and click-to-toggle when
+ * editable. Vertically centered against the line text. */
+.cm-editor .cm-task-checkbox {
+  appearance: auto;
+  width: 1rem;
+  height: 1rem;
+  margin: 0 0.25rem 0 0;
+  vertical-align: -0.125rem;
+  accent-color: var(--color-info);
+  cursor: pointer;
+}
+.cm-editor .cm-task-checkbox:disabled {
+  cursor: default;
+  opacity: 1;
+}
+
+/* Hanging indent for list items. Both selectors are needed:
+ * - .cm-bullet-sym  → unordered mark when cursor is away (widget replacement)
+ * - .cm-task-checkbox → task-list items, which replace the "- [ ]" prefix
+ * - .cm-prose-list-mark → ordered marks always; unordered mark when cursor is on it
+ * - .cm-prose-list-mark wraps backticks on inline code, so exclude it when it has a
+ * .cm-prose-code sibling to avoid unintended padding in non-list items
+ * padding-left sets where wrapped continuation lines align; negative text-indent
+ * pulls the first visual line back so the mark lands at its natural position. */
+.cm-editor .cm-line:has(> .cm-bullet-sym),
+.cm-editor .cm-line:has(> .cm-task-checkbox),
+.cm-editor .cm-line:has(> .cm-prose-list-mark:not(:has(~ .cm-prose-code))),
+.cm-editor .cm-line:has(> .cm-prose-code:not(:has(~ .cm-prose-list-mark))) {
+  padding: 0.5rem 0 0 1.5rem !important;
+  text-indent: -0.75rem !important;
+}
+
+/* Links are always underlined, as in .prose: nothing else in a line of
+   content says it is a link. */
+.cm-editor .cm-prose-link,
+.cm-editor .cm-prose-link .cm-prose-body {
+  color: var(--color-primary) !important;
+  text-decoration: underline !important;
+  font-family: sans-serif;
+  cursor: pointer;
+  @apply text-body-lg;
+}
+
+.cm-editor .cm-prose-url {
+  color: var(--color-muted-foreground);
+  @apply text-body-lg;
+}
+
+/* Code's ground in the editor is a see-through tint of the ink rather than the
+ * opaque muted fill .prose uses: drawSelection paints the selection in a layer
+ * under the text, and an opaque badge would hide it, so selected code would
+ * look unselected.
+ * The tint reads as muted on the page and lets the selection show through. */
+.cm-editor {
+  --cm-code-ground: color-mix(in oklab, var(--color-foreground) 7%, transparent);
+}
+
+/* Inline code — mirrors the code rule in typography.css */
+.cm-editor .cm-prose-code {
+  font-family: monospace;
+  background: var(--cm-code-ground);
+  color: var(--color-foreground);
+  border-radius: var(--radius-sm);
+  padding: 0.125rem 0.25rem;
+}
+
+/* When cursor is on inline code, live preview reveals the backtick delimiters
+ * as cm-prose-list-mark siblings of cm-prose-code. Absorb them into the badge
+ * using adjacent-sibling (+) so list bullets at line-start are not affected. */
+.cm-editor .cm-prose-list-mark:has(+ .cm-prose-code),
+.cm-editor .cm-prose-list-mark:has(+ .cm-selectionMatch) {
+  background: var(--cm-code-ground);
+  border-radius: var(--radius-sm) 0 0 var(--radius-sm);
+  padding: 0.125rem 0 0.125rem 0.25rem;
+  font-weight: normal;
+  color: var(--color-muted-foreground);
+}
+.cm-editor .cm-prose-list-mark + .cm-prose-code {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+}
+.cm-editor .cm-prose-code + .cm-prose-list-mark,
+.cm-editor .cm-selectionMatch + .cm-prose-list-mark {
+  background: var(--cm-code-ground);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  padding: 0.125rem 0.25rem 0.125rem 0;
+  font-weight: normal;
+  color: var(--color-muted-foreground);
+}
+.cm-editor .cm-prose-code:has(+ .cm-prose-list-mark) {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+/* cm-selectionMatch splits inline code into sibling fragments, each getting
+ * its own badge background/padding/radius. Merge them into a continuous badge. */
+.cm-editor .cm-prose-code:has(+ .cm-prose-code),
+.cm-editor .cm-prose-code:has(+ .cm-selectionMatch) {
+  border-top-right-radius: 0;
+  border-bottom-right-radius: 0;
+  padding-right: 0;
+}
+.cm-editor .cm-prose-code + .cm-prose-code,
+.cm-editor .cm-selectionMatch + .cm-prose-code {
+  border-top-left-radius: 0;
+  border-bottom-left-radius: 0;
+  padding-left: 0;
+}
+.cm-editor .cm-selectionMatch .cm-prose-code {
+  background: transparent;
+  padding: 0;
+  border-radius: 0;
+}
+
+/* matchingBracket inside/around inline code — same neutralization as before */
+.cm-editor .cm-prose-code ~ .cm-matchingBracket,
+.cm-editor .cm-matchingBracket ~ .cm-prose-code,
+.cm-editor .cm-prose-code .cm-matchingBracket,
+.cm-editor .cm-matchingBracket .cm-prose-code {
+  background: none;
+  padding: 0;
+  border-radius: 0;
+}
+
+/* Code blocks — ink on muted, as in .prose. rich_edit.js puts cm-md-codeblock
+ * on every line of a fenced or indented block, so the ground is continuous
+ * across blank lines; the first and last lines round its corners. Tokens
+ * inside drop the inline-code badge. */
+/* Padding is !important against CodeMirror's own unlayered line
+ * padding. A collapsed fence line keeps only the block's padding. */
+.cm-editor .cm-md-codeblock {
+  background: var(--cm-code-ground);
+  padding-inline: 1rem !important;
+}
+.cm-editor .cm-md-codeblock-first {
+  padding-top: 0.75rem !important;
+  border-top-left-radius: var(--radius-sm);
+  border-top-right-radius: var(--radius-sm);
+}
+.cm-editor .cm-md-codeblock-last {
+  padding-bottom: 0.75rem !important;
+  border-bottom-left-radius: var(--radius-sm);
+  border-bottom-right-radius: var(--radius-sm);
+}
+.cm-editor .cm-md-codefence {
+  font-size: 0;
+  line-height: 0;
+}
+.cm-editor .cm-gutterElement.cm-md-codefence-gutter {
+  visibility: hidden;
+}
+
+/* !important: live preview's unlayered base style sets sans on list and
+ * paragraph text, which reaches code inside a list item. */
+.cm-editor .cm-md-codeblock,
+.cm-editor .cm-md-codeblock * {
+  font-family: monospace !important;
+}
+
+.cm-editor .cm-md-codeblock .cm-prose-code {
+  background: none;
+  padding: 0;
+  border-radius: 0;
+  color: var(--color-foreground);
+}
+
+/* Blockquotes — the app's shape (.prose: a 4px rule, then 1rem before the
+ * text) in the document's type, so no italic or quote glyphs. rich_edit.js puts
+ * cm-md-blockquote on every line with --quote-depth, and the gradient draws one
+ * rule per level. Padding is !important against CodeMirror's line padding. */
+.cm-editor .cm-md-blockquote {
+  --quote-rules: repeating-linear-gradient(to right, var(--color-border) 0 0.25rem, transparent 0.25rem 1.25rem)
+    left / calc(var(--quote-depth) * 1.25rem) 100% no-repeat;
+  padding-left: calc(var(--quote-depth) * 1.25rem) !important;
+  background: var(--quote-rules);
+}
+
+/* A code block inside a quote: the rules, then the muted ground beside them. */
+.cm-editor .cm-md-blockquote.cm-md-codeblock {
+  padding-left: calc(var(--quote-depth) * 1.25rem + 1rem) !important;
+  background: var(--quote-rules),
+    linear-gradient(var(--cm-code-ground), var(--cm-code-ground)) calc(var(--quote-depth) * 1.25rem) 0 / 100% 100% no-repeat;
+}
+
+/* A paragraph, code block or quote inside a list item: rich_edit.js hides its source
+ * indentation and sets --list-depth, and the line moves in by the list's own
+ * padding per level, background and rule with it. */
+.cm-editor .cm-md-listblock {
+  margin-left: calc(var(--list-depth) * 1.5rem);
+}
+.cm-editor .cm-md-listblock:not(.cm-md-codeblock, .cm-md-blockquote) {
+  padding-left: 0 !important;
+}
+
+/* Library images (live_preview/images.js): the image at most the editor's
+ * width, and its alt text, muted, when the file cannot be loaded. */
+.cm-editor .cm-md-image img {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: middle;
+  border-radius: var(--radius-sm);
+}
+.cm-editor .cm-md-image-missing {
+  color: var(--color-muted-foreground);
+}
+
+/* Horizontal rules — rich_edit.js hides the "---" while the caret is off the
+ * line and marks it cm-md-hr: a hairline in the border color across the
+ * middle of the line, with room above and below. */
+.cm-editor .cm-md-hr {
+  padding-block: 0.75rem !important;
+  background: linear-gradient(var(--color-border), var(--color-border)) center / 100% 1px no-repeat;
+}
+
+/* Tables — a real <table> drawn by live_preview/table_widget.js, shaped like
+ * the app's own tables: a header row and a rule above each row, no
+ * fills or column lines. Its type is the document's (cm-prose-body), and code
+ * and links in a cell wear the classes they wear in a line. Wide tables
+ * scroll inside the widget: contain keeps a table's natural width from
+ * widening the whole editor, which would then scroll every line sideways. */
+.cm-editor .cm-md-table {
+  contain: inline-size;
+  overflow-x: auto;
+  margin: 0.5rem 0;
+  cursor: text;
+}
+.cm-editor .cm-md-table table {
+  width: 100%;
+  border-collapse: collapse;
+}
+/* Every column gets a floor and every cell wraps, so the browser's own auto
+ * layout shares the width by content: a short header over long text ("Text")
+ * does not starve its column, a long header wraps instead of crowding the
+ * rest, and a table too wide for the floors scrolls rather than squeezing. */
+.cm-editor .cm-md-table th,
+.cm-editor .cm-md-table td {
+  min-width: 8rem;
+  padding: 0.5rem 1.5rem 0.5rem 0;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+/* Code keeps its words whole. `overflow-wrap: anywhere` above, and the
+ * `word-break: break-word` CodeMirror's line wrapping sets on its content,
+ * both lower a cell's min-content width, so auto layout would squeeze a
+ * column below its longest identifier and split it. `overflow-wrap: break-word` breaks only
+ * a word that cannot fit, and leaves the column wide enough for its longest.
+ * Code still wraps at its own spaces. */
+.cm-editor .cm-md-table .cm-prose-code {
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+/* Full ink and the document's bold, the weight `**strong**` takes in a line:
+ * a header row has to read apart from the rows under it. */
+.cm-editor .cm-md-table th {
+  font-weight: bold;
+  color: var(--color-primary);
+}
+.cm-editor .cm-md-table td {
+  border-top: 1px solid var(--color-border);
+}
+
+.cm-editor .cm-prose-meta {
+  color: var(--color-muted-foreground);
+}

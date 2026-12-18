@@ -1,0 +1,13 @@
+<button
+  class="bg-transparent inline-block select-none text-headline-md cursor-pointer text-muted-foreground hover:bg-muted rounded-sm px-2 py-1"
+  aria-label="<%= t("factorin_library.theme_toggle.label") %>"
+  data-action="click->theme#toggle">
+  <%# Sun icon — shown in light mode %>
+  <span class="dark:hidden">
+    <%= render Ui::IconComponent.new(:sun) %>
+  </span>
+  <%# Moon icon — shown in dark mode %>
+  <span class="hidden dark:inline">
+    <%= render Ui::IconComponent.new(:moon) %>
+  </span>
+</button>

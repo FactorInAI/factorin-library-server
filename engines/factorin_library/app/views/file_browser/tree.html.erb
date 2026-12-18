@@ -1,0 +1,7 @@
+<%= turbo_frame_tag "file_browser_nav" do %>
+  <%= render FileBrowser::LibraryTreeComponent.new(
+      library: current_library,
+      user: current_user,
+      link_target_frame: "main_content"
+    ) %>
+<% end %>

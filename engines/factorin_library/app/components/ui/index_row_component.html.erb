@@ -1,0 +1,6 @@
+<%= tag.div class: "flex items-center justify-between gap-4 px-4 py-2 mb-2 hover:bg-card rounded-sm", **html_attributes do %>
+  <div class="min-w-0 flex-1"><%= content %></div>
+  <% if actions? %>
+    <div class="flex items-center gap-2 shrink-0"><%= actions %></div>
+  <% end %>
+<% end %>

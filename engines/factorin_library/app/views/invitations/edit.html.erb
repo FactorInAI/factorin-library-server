@@ -1,0 +1,17 @@
+<% content_for :title, t("factorin_library.invitations.edit_title") %>
+<% content_for :frame_target, "_top" %>
+
+<div class="p-6">
+  <%= render Ui::PageHeaderComponent.new(title: t("factorin_library.invitations.edit_title"),
+        parent: {label: t("factorin_library.members.title"), path: library_members_path(current_library.slug)}) do |header| %>
+    <% header.with_actions do %>
+      <%= button_to t("factorin_library.invitations.cancel_invitation"), library_invitation_path(current_library.slug, @invitation),
+            method: :delete, class: "btn btn-danger btn-outline btn-sm",
+            data: {turbo_confirm: t("factorin_library.invitations.cancel_confirm", email: @invitation.email)} %>
+    <% end %>
+  <% end %>
+
+  <p class="mb-6 text-body-md text-muted-foreground"><%= t("factorin_library.invitations.edit_description") %></p>
+
+  <%= render Invitations::FormComponent.new(invitation: @invitation) %>
+</div>

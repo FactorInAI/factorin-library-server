@@ -1,0 +1,4 @@
+<div class="flex flex-1 items-center justify-center h-full w-full bg-background">
+  <%= render Ui::IconComponent.new(:spinner, spin: true, class: "size-8 text-disabled-foreground") %>
+  <% if label.present? %><span class="ml-3 text-body-md"><%= label %></span><% end %>
+</div>

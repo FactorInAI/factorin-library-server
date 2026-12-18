@@ -1,0 +1,17 @@
+<%= form_with(model: membership, scope: param_key, url: url, method: :patch, class: "max-w-xl", data: {member_form: true}) do |form| %>
+  <%= render Ui::FormErrorsComponent.new(errors: membership.errors) %>
+
+  <%= helpers.render "members/role_field", form: form, locked: locked? %>
+
+  <%# The posted rows after a refused save, else what they hold. %>
+  <%= helpers.render "members/grant_fields", scope: param_key, library: library, rows: grant_editor.grants %>
+
+  <% extra_fields.each do |field| %>
+    <%= field %>
+  <% end %>
+
+  <div class="form-group flex gap-2">
+    <%= form.button t("factorin_library.members.save"), class: "btn btn-primary" %>
+    <%= link_to t("factorin_library.cancel"), cancel_path, class: "btn btn-secondary" %>
+  </div>
+<% end %>

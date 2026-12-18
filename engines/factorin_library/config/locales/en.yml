@@ -1,0 +1,36 @@
+# The library core's own strings, which every host loads with the engine
+# (Rails adds an engine's config/locales to the load path). A host's locale
+# files may override any of them.
+en:
+  # Names for a library membership's rung (LibraryRole), wherever a person
+  # reads one: a host's pages read these too.
+  library_memberships:
+    role_names:
+      custom: "Custom"
+      viewer: "Viewer"
+      editor: "Editor"
+      member: "Member"
+      admin: "Admin"
+
+  activemodel:
+    errors:
+      models:
+        library_grant_editor:
+          folder_invalid: "Choose a folder from this library."
+          role_invalid: "Choose a role from the list."
+
+  activerecord:
+    errors:
+      models:
+        library_membership:
+          last_admin: "Make somebody else an admin first."
+          attributes:
+            role:
+              last_admin: "can't change: nobody else is an admin of this library"
+        library_invitation:
+          folder_invalid: "Choose a folder from this library."
+          folder_role_invalid: "Choose a role from the list for each folder."
+          attributes:
+            email:
+              invited: "has already been invited"
+              already_a_member: "belongs to somebody who is already a member"

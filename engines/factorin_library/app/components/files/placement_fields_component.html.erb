@@ -1,0 +1,12 @@
+<div class="grid grid-cols-1 md:grid-cols-3 gap-0 overflow-hidden border-b border-border">
+  <div class="col-span-1">
+    <%= render Files::DirectoryFieldComponent.new(
+      form: form, field: :directory, value: directory, dirs: dirs,
+      readonly: readonly, container_classes: "md:!border-none") %>
+  </div>
+  <div class="col-span-2">
+    <%= render Files::NameFieldComponent.new(
+      form: form, field: :filename, value: filename,
+      readonly: readonly, container_classes: "md:!border-none") %>
+  </div>
+</div>

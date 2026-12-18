@@ -1,0 +1,166 @@
+/* FactorIn's design tokens: the library engine's, and through it every
+   host's. A host imports Tailwind first and then the engine's entry
+   (engine.css), which imports this, so `bg-card`, `text-body-md` and
+   `rounded-sm` mean the same thing on every page of every host. A host adds
+   tokens of its own in its own @theme; it does not redefine these. */
+@theme {
+  /* Inter carries every word read while working. Its stylistic sets swap in
+     the open digits and the single-story forms that read best at body size. */
+  --font-sans: InterVariable, ui-sans-serif, system-ui, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  --font-sans--font-feature-settings: "liga", "cv02", "cv03", "cv04", "cv11";
+
+  /* ── The 21 ────────────────────────────────────────────────────────────────
+     One line each, bridging the tokens declared in themes/light.css and
+     themes/dark.css (beside this file) to Tailwind utilities. `--color-card` makes `bg-card`,
+     `text-card` and `border-card`; because the token underneath is redefined
+     per theme, `bg-card` is theme-aware on its own and never needs a `dark:`
+     variant. A raw `bg-white dark:bg-gray-950` hard-codes a decision this layer
+     already owns.
+
+     There is no such thing as a color that exists only in CSS: every token is
+     bridged, so anything our stylesheets can paint, markup can name. And there
+     is no color that exists only in markup: our stylesheets read the same
+     names as var(--color-*).
+
+     21 is the count, and it is the check. A change that raises it needs a
+     reason stronger than one more shade. ─────────────────────────────────────────────────── */
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-disabled-foreground: var(--disabled-foreground);
+
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+
+  --color-danger: var(--danger);
+  --color-danger-container: var(--danger-container);
+  --color-danger-solid: var(--danger-solid);
+  --color-success: var(--success);
+  --color-success-container: var(--success-container);
+  --color-warning: var(--warning);
+  --color-warning-container: var(--warning-container);
+
+  --color-info: var(--info);
+  --color-info-container: var(--info-container);
+
+  --color-signal-foreground: var(--signal-foreground);
+
+  /* ── Type ─────────────────────────────────────────────────────────────────
+     Three families, each with one job. Newsreader carries display and headings
+     — the editorial register, and the font the marketing site uses, so the
+     app and the site read as one. InterVariable
+     carries every word a person reads while working. JetBrains Mono carries
+     code, paths and ids. All three are self-hosted; see components/fonts.css beside this file.
+
+     Nine levels, and the namespace is closed: `--text-*: initial` clears
+     Tailwind's xs..9xl, so `text-sm` does not compile and bin/check-design
+     names it. A size is a level or it is nothing.
+
+     Weight is NOT part of a level. It stays its own decision with two values,
+     `font-normal` and `font-medium` — folding it in would make `text-body-md
+     font-medium` a fight between two utilities that both set font-weight.
+     What separates `body` from `label` at the same size is leading: 1.5ish for
+     something you read, 1.2 for something you scan. ──────────────────────── */
+  --font-serif: Newsreader, ui-serif, Georgia, Cambria, "Times New Roman", serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --text-*: initial;
+
+  /* Serif — page titles and section heads */
+  --text-display-lg: 40px;
+  --text-display-lg--line-height: 1.15;
+  --text-display-lg--letter-spacing: -0.01em;
+  --text-headline-lg: 28px;
+  --text-headline-lg--line-height: 1.25;
+  --text-headline-md: 20px;
+  --text-headline-md--line-height: 1.3;
+
+  /* Inter — everything read while working */
+  --text-body-lg: 16px;
+  --text-body-lg--line-height: 1.6;
+  --text-body-md: 14px;
+  --text-body-md--line-height: 1.55;
+  --text-body-sm: 12px;
+  --text-body-sm--line-height: 1.5;
+
+  /* Inter — scanned rather than read: buttons, field labels, captions */
+  --text-label-md: 14px;
+  --text-label-md--line-height: 1.2;
+  --text-label-sm: 12px;
+  --text-label-sm--line-height: 1.2;
+  --text-label-sm--letter-spacing: 0.01em;
+
+  /* JetBrains Mono */
+  --text-code-md: 13px;
+  --text-code-md--line-height: 1.5;
+
+  /* ── Weight ───────────────────────────────────────────────────────────────
+     Two, and only two: 400 for reading, 500 for labels and emphasis. A field
+     guide sets its emphasis with rules and space, not with weight. `initial`
+     clears the rest of the namespace, so `font-semibold` and `font-bold` do
+     not compile and bin/check-design catches them. ────────────────────── */
+  --font-weight-*: initial;
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+
+  /* ── Depth ────────────────────────────────────────────────────────────────
+     Paper does not cast shadows on itself. Resting surfaces -- cards, list rows,
+     wells, panels -- carry a 1px `border` hairline and nothing else. A shadow
+     means the thing genuinely floats: menus, modals, popovers, toasts. One
+     value, declared once, reachable from CSS as var(--shadow-floating) and from
+     markup as `shadow-floating`. Inset rings are not depth and stay: they mark
+     focus, selection, and the active row. ─────────────────────────────────── */
+  --shadow-*: initial;
+  --shadow-floating: 0 4px 6px -1px rgb(16 24 40 / 0.10), 0 2px 4px -2px rgb(16 24 40 / 0.10);
+
+  /* ── Corners ───────────────────────────────────────────────────────────────
+     Tailwind's own scale is sm 4 / md 6 / lg 8, which is not this system's
+     (sm 4 / md 8, and nothing larger), so the scale is re-pointed: the class
+     name IS the design name, and `rounded-md` is 8px, not Tailwind's 6.
+     `initial` clears the rest of the namespace, so `rounded-lg`, `rounded-xl`
+     and friends compile to nothing and bin/check-design fails any use: the
+     guard is the enforcement. There is no lg. ──────────────────────────────────────── */
+  --radius-*: initial;
+  --radius-sm: 4px;
+  --radius-md: 8px;
+
+  /* Control heights. A button and a field of the same size are the same
+     height, and both read it from here rather than each doing its own
+     arithmetic, which lets a button and the field beside it drift apart by a
+     few pixels. `.btn` / `.form-control` are md; `.btn-sm` /
+     `.form-control-sm` are sm; `.btn-lg` is lg. */
+  --control-height-sm: calc(var(--spacing) * 8);
+  --control-height: calc(var(--spacing) * 10);
+  --control-height-lg: calc(var(--spacing) * 12);
+
+  /* ── The ground ────────────────────────────────────────────────────────────
+     Every neutral in themes/light.css and themes/dark.css resolves through these
+     eleven lines, so this is the one place the product's warmth is set: the
+     ground is stone, a warm neutral, rather than Tailwind's cool gray.
+     Don't introduce a second neutral scale; change the ground here instead. */
+  --color-gray-50: var(--color-stone-50);
+  --color-gray-100: var(--color-stone-100);
+  --color-gray-200: var(--color-stone-200);
+  --color-gray-300: var(--color-stone-300);
+  --color-gray-400: var(--color-stone-400);
+  --color-gray-500: var(--color-stone-500);
+  --color-gray-600: var(--color-stone-600);
+  --color-gray-700: var(--color-stone-700);
+  --color-gray-800: var(--color-stone-800);
+  --color-gray-900: var(--color-stone-900);
+  --color-gray-950: var(--color-stone-950);
+}
+
+/* How large an icon (Ui::IconComponent) is in a line of text, in ems of that
+   text: the one setting for every icon drawn without a size of its own.
+   Outside @theme on purpose, so it is a plain custom property and `em`
+   resolves where the icon is, not here. */
+:root {
+  --icon-size: 1.25em;
+}

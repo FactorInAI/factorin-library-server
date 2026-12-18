@@ -1,0 +1,31 @@
+<div class="flex items-center gap-2">
+  <% if field? %>
+    <%# The label wraps the control, so the words are part of the hit area and
+        the checkbox needs no id to be addressed by. %>
+    <label class="inline-flex items-center gap-2 cursor-pointer">
+      <span class="<%= label_classes %>"><%= label %></span>
+      <span class="<%= track_classes %>" title="<%= title %>">
+        <%= form.check_box field, checkbox_options %>
+        <span aria-hidden="true" class="<%= knob_classes %>"></span>
+      </span>
+    </label>
+  <% elsif disabled? %>
+    <% if label.present? %>
+      <span class="<%= label_classes %> cursor-not-allowed" title="<%= title %>"><%= label %></span>
+    <% end %>
+    <span role="switch" aria-checked="<%= checked?.to_s %>" aria-disabled="true" aria-label="<%= aria_label %>"
+          title="<%= title %>" class="<%= track_classes %>">
+      <span aria-hidden="true" class="<%= knob_classes %>"></span>
+    </span>
+  <% else %>
+    <% if label.present? %>
+      <span class="<%= label_classes %>"><%= label %></span>
+    <% end %>
+    <%= link_to toggle_url, role: "switch", title: title,
+          "aria-checked": checked?.to_s, "aria-label": aria_label,
+          class: track_classes, data: link_data do %>
+      <span aria-hidden="true" class="<%= knob_classes %>"></span>
+    <% end %>
+  <% end %>
+  <%= details %>
+</div>

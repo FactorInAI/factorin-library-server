@@ -1,0 +1,16 @@
+<% content_for :title, t(".title") %>
+<% content_for :frame_target, "_top" %>
+<div class="flex-1 flex justify-center px-4 pt-12 pb-16">
+  <div class="w-full max-w-md">
+    <h1><%= t(".title") %></h1>
+    <p class="mt-2 text-body-md text-muted-foreground"><%= t(".description") %></p>
+    <%= form_with model: @library, scope: :library, url: libraries_path, class: "mt-6 space-y-4" do |form| %>
+      <%= render Ui::FormErrorsComponent.new(errors: @library.errors) %>
+      <div class="form-group">
+        <%= form.label :name, t(".name") %>
+        <%= form.text_field :name, required: true, autofocus: true, class: "form-control" %>
+      </div>
+      <%= form.submit t(".submit"), class: "btn btn-primary w-full" %>
+    <% end %>
+  </div>
+</div>

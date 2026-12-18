@@ -1,0 +1,12 @@
+# The image's context is the repository's root (Dockerfile); it needs the
+# engine, this host and the Ruby version, and nothing else.
+*
+!.ruby-version
+!engines/factorin_library
+!library-server
+engines/factorin_library/test
+library-server/test
+library-server/log/*
+library-server/tmp/*
+library-server/storage/*
+library-server/.kamal

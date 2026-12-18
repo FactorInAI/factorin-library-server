@@ -1,0 +1,8 @@
+#!/usr/bin/env ruby
+# Solid Queue on its own (config/queue.yml), for a server that runs its jobs
+# beside the web server rather than inside it (SOLID_QUEUE_IN_PUMA=false).
+
+require_relative "../config/environment"
+require "solid_queue/cli"
+
+SolidQueue::Cli.start(ARGV)

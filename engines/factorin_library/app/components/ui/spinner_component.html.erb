@@ -1,0 +1,8 @@
+<div class="<%= container_classes %>">
+  <%= render Ui::IconComponent.new(:spinner, spin: true, class: spinner_size_class) %>
+<% if show_text? %>
+  <span>
+    <%= @text %>
+  </span>
+<% end %>
+</div>

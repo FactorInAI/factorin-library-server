@@ -1,0 +1,11 @@
+<%# Sets the dark class before first paint, so a page loaded without Turbo
+    never flashes light. It reads the plain `theme` key the theme controller
+    writes (factorin_library/storage.js, readTheme and writeTheme), so the first
+    paint matches what the controller applies once it connects. Inline,
+    because it has to run before the import map loads; it is the one place
+    outside storage.js that names the key. Every layout's <head> renders it. %>
+<%= tag.script nonce: content_security_policy_nonce do %>
+  document.documentElement.classList.toggle("dark",
+    localStorage.theme === "dark" ||
+    (localStorage.theme !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches))
+<% end %>

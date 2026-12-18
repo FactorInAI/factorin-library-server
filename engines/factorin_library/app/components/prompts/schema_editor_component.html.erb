@@ -1,0 +1,81 @@
+<div
+  <% unless readonly %>
+    data-controller="json-schema-editor"
+    data-json-schema-editor-schema-value="<%= schema_value.to_json %>"
+    data-json-schema-editor-field-name-value="<%= field_name %>"
+    data-json-schema-editor-label-value="<%= label %>"
+  <% end %>>
+  <% if readonly %>
+    <%= render Prompts::SchemaTableComponent.new(schema: schema_value, label: label, tone: tone) %>
+  <% else %>
+    <div data-json-schema-editor-target="propertiesContainer" class="my-3"></div>
+    <button type="button"
+            class="btn btn-secondary btn-sm"
+            data-action="click->json-schema-editor#addProperty">
+      <%= t("factorin_library.prompts.schema_editor.add", label: label) %>
+    </button>
+    <%= hidden_field_tag field_name, schema_value.to_json, data: { json_schema_editor_target: "hiddenInput" } %>
+    <%# Template for new property rows — cloned and token-substituted by the Stimulus controller %>
+    <template data-json-schema-editor-target="rowTemplate">
+      <div class="<%= color_classes %> property-row relative rounded-sm p-4 mb-3" data-property-id="__PROPERTY_ID__">
+        <div class="absolute top-1 right-2 flex items-center gap-2 text-disabled-foreground">
+          <button type="button"
+                  class="cursor-pointer hover:text-muted-foreground disabled:cursor-default disabled:opacity-40 disabled:hover:text-disabled-foreground"
+                  data-action="click->json-schema-editor#moveUp"
+                  data-property-id="__PROPERTY_ID__"
+                  aria-label="<%= t("factorin_library.prompts.schema_editor.move_up", label: label.downcase) %>">
+            <%= render Ui::IconComponent.new(:caret_up) %>
+          </button>
+          <button type="button"
+                  class="cursor-pointer hover:text-muted-foreground disabled:cursor-default disabled:opacity-40 disabled:hover:text-disabled-foreground"
+                  data-action="click->json-schema-editor#moveDown"
+                  data-property-id="__PROPERTY_ID__"
+                  aria-label="<%= t("factorin_library.prompts.schema_editor.move_down", label: label.downcase) %>">
+            <%= render Ui::IconComponent.new(:caret_down) %>
+          </button>
+          <button type="button"
+                  class="cursor-pointer hover:text-muted-foreground"
+                  data-action="click->json-schema-editor#removeProperty"
+                  data-property-id="__PROPERTY_ID__"
+                  aria-label="<%= t("factorin_library.prompts.schema_editor.remove", label: label.downcase) %>">
+            <%= render Ui::IconComponent.new(:x) %>
+          </button>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+          <div class="col-span-3">
+            <label class="block text-label-sm font-medium text-muted-foreground mb-1" for="<%= row_field_id("name") %>"><%= t("factorin_library.prompts.schema_editor.name", label: label) %></label>
+            <input
+              type="text"
+              id="<%= row_field_id("name") %>"
+              class="form-control property-name"
+              value=""
+              data-action="input->json-schema-editor#updateSchema"
+              placeholder="property_name"
+              autocomplete="off">
+          </div>
+          <div class="col-span-2">
+            <label class="block text-label-sm font-medium text-muted-foreground mb-1" for="<%= row_field_id("type") %>"><%= t("factorin_library.prompts.schema_editor.type") %></label>
+            <div class="property-type" data-action="listbox:select->json-schema-editor#updateSchema">
+              <%= render Ui::ListboxComponent.new(
+                    name: nil,
+                    id: row_field_id("type"),
+                    selected_id: "string",
+                    options: Prompts::SchemaEditorComponent::PROPERTY_TYPES.map { |_label, type| {id: type, label: t("factorin_library.prompts.schema_editor.types.#{type}")} }) %>
+            </div>
+          </div>
+          <div class="col-span-7">
+            <label class="block text-label-sm font-medium text-muted-foreground mb-1" for="<%= row_field_id("description") %>"><%= t("factorin_library.prompts.schema_editor.description") %></label>
+            <input
+              type="text"
+              id="<%= row_field_id("description") %>"
+              class="form-control property-description"
+              value=""
+              data-action="input->json-schema-editor#updateSchema"
+              placeholder="<%= t("factorin_library.prompts.schema_editor.description_placeholder") %>"
+              autocomplete="off">
+          </div>
+        </div>
+      </div>
+    </template>
+  <% end %>
+</div>

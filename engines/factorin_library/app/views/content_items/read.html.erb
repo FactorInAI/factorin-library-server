@@ -1,0 +1,30 @@
+<%# A note or prompt on a page of its own, for "View in browser" and "Print":
+    its frontmatter, then its body, in the same .prose type the app reads it
+    in. No app chrome and no dark theme, so the screen and the paper show the
+    same page and there is nothing for a print stylesheet to take away. The
+    requirement declaration is the app's, not the reader's, so it is left out. %>
+<% frontmatter = RequirementsDeclaration.write_into(@content_item.frontmatter, nil) %>
+<!DOCTYPE html>
+<html lang="<%= I18n.locale %>" class="bg-background">
+  <head>
+    <%= render "factorin_library/head" %>
+  </head>
+  <body <%= tag.attributes(data: {controller: ("print" if params[:print].present?)}) %>>
+    <article class="prose max-w-3xl mx-auto px-6 py-12 print:p-0">
+      <h1><%= @content_item.name %></h1>
+      <% if frontmatter.present? %>
+        <table>
+          <tbody>
+            <% frontmatter.each do |key, value| %>
+              <tr>
+                <th scope="row"><%= key %></th>
+                <td><%= value.is_a?(Array) ? value.join(", ") : value %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      <% end %>
+      <%= render_markdown(@content_item.editable_body) %>
+    </article>
+  </body>
+</html>

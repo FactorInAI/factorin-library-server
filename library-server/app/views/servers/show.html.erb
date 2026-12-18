@@ -1,0 +1,19 @@
+<% content_for :title, t(".title") %>
+<div class="p-6 max-w-3xl" data-server-settings>
+  <%= render Ui::PageHeaderComponent.new(title: t(".title")) %>
+  <p class="text-body-md text-muted-foreground"><%= t(".description") %></p>
+
+  <div class="mt-6"><%= render CloudAdComponent.new(ad: CloudAds.ad(:hosting)) %></div>
+
+  <dl class="mt-6 divide-y divide-border border-y border-border">
+    <% @settings.all.each do |setting| %>
+      <div class="grid gap-1 py-3 sm:grid-cols-[12rem_1fr]" data-setting="<%= setting.key %>">
+        <dt class="text-body-md font-medium"><%= t(".labels.#{setting.key}") %></dt>
+        <dd class="text-body-md">
+          <span class="break-all"><%= setting.value %></span>
+          <span class="block text-label-md text-muted-foreground"><%= t(".set_by", variable: setting.variable) %></span>
+        </dd>
+      </div>
+    <% end %>
+  </dl>
+</div>

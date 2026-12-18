@@ -1,0 +1,19 @@
+<%= content_tag tag_name, class: classes, id: id do %>
+  <%= render Ui::SubheadComponent.new(title: title) do |subhead| %>
+    <% if actions.any? %>
+      <% subhead.with_actions do %>
+        <% actions.each_with_index do |action, index| %>
+          <% if index.positive? %><span class="text-disabled-foreground">|</span><% end %>
+          <%= action %>
+        <% end %>
+      <% end %>
+    <% end %>
+    <%= render Ui::CountBadgeComponent.new(count: count) %>
+  <% end %>
+  <%= note %>
+  <% if count.zero? %>
+    <%= render Ui::EmptyStateComponent.new(message: empty) %>
+  <% else %>
+    <%= content %>
+  <% end %>
+<% end %>

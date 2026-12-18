@@ -1,0 +1,94 @@
+<div class="p-6">
+  <%= render Ui::PageHeaderComponent.new(title: t("factorin_library.folders.restore.heading"),
+        parent: {label: folder.name, path: folder_path}) %>
+
+  <div class="max-w-2xl">
+    <p class="text-body-md text-muted-foreground">
+      <%= t("factorin_library.folders.restore.intro", name: folder.name) %>
+    </p>
+    <p class="mt-2 text-body-md text-muted-foreground">
+      <%= t("factorin_library.folders.restore.moves") %>
+    </p>
+
+    <% if error.present? %>
+      <%= render Ui::AlertComponent.new(variant: :warning, message: error) %>
+    <% end %>
+
+    <%= form_with(url: restore_path, method: :get, class: "mt-6", data: {turbo_frame: "_top"}) do |form| %>
+      <div class="form-group">
+        <%= form.label :at, t("factorin_library.folders.restore.at_label", zone: zone_name) %>
+        <%= form.datetime_local_field :at, value: field_value, max: field_max, required: true, class: "form-control" %>
+      </div>
+      <div class="form-group flex gap-2">
+        <%= form.button t("factorin_library.folders.restore.preview"), name: nil, class: "btn btn-secondary" %>
+        <%= link_to t("factorin_library.cancel"), folder_path, class: "btn btn-secondary" %>
+      </div>
+    <% end %>
+  </div>
+
+  <% if plan %>
+    <div class="mt-8 max-w-4xl">
+      <% if plan.empty? %>
+        <p class="text-body-md"><%= t("factorin_library.folders.restore.nothing", name: folder.name, time: chosen_time) %></p>
+      <% else %>
+        <%= render Ui::SectionComponent.new(title: t("factorin_library.folders.restore.rewrites"), count: plan.rewrites.size,
+              empty: t("factorin_library.folders.restore.rewrites_empty")) do %>
+          <ul class="text-body-md">
+            <% shown(plan.rewrites).each do |rewrite| %>
+              <li class="py-1">
+                <span class="font-mono"><%= path_of(rewrite.item) %></span>
+                <span class="text-muted-foreground"><%= t("factorin_library.folders.restore.rewrite_versions", from: rewrite.from.version_number, to: rewrite.to.version_number) %></span>
+              </li>
+            <% end %>
+          </ul>
+          <% if more(plan.rewrites).positive? %>
+            <p class="text-body-sm text-muted-foreground"><%= t("factorin_library.folders.restore.more", count: more(plan.rewrites)) %></p>
+          <% end %>
+        <% end %>
+
+        <%= render Ui::SectionComponent.new(title: t("factorin_library.folders.restore.returning"), count: returning.size,
+              empty: t("factorin_library.folders.restore.returning_empty")) do %>
+          <ul class="text-body-md">
+            <% shown(returning).each do |back| %>
+              <li class="py-1">
+                <span class="font-mono"><%= path_of(back.record, back.name) %></span>
+                <% if back.name != back.record.name %>
+                  <span class="text-muted-foreground"><%= t("factorin_library.folders.restore.renamed", name: back.record.name) %></span>
+                <% end %>
+              </li>
+            <% end %>
+          </ul>
+          <% if more(returning).positive? %>
+            <p class="text-body-sm text-muted-foreground"><%= t("factorin_library.folders.restore.more", count: more(returning)) %></p>
+          <% end %>
+        <% end %>
+
+        <%= render Ui::SectionComponent.new(title: t("factorin_library.folders.restore.archived"), count: archived.size,
+              empty: t("factorin_library.folders.restore.archived_empty")) do %>
+          <ul class="text-body-md">
+            <% shown(archived).each do |record| %>
+              <li class="py-1"><span class="font-mono"><%= path_of(record) %></span></li>
+            <% end %>
+          </ul>
+          <% if more(archived).positive? %>
+            <p class="text-body-sm text-muted-foreground"><%= t("factorin_library.folders.restore.more", count: more(archived)) %></p>
+          <% end %>
+        <% end %>
+
+        <% plan.skipped_mirrors.each do |mirror| %>
+          <p class="mb-2 text-body-md text-muted-foreground">
+            <%= t("factorin_library.folders.restore.skipped_mirror_html", path: mirror.path) %>
+          </p>
+        <% end %>
+
+        <div class="flex gap-2">
+          <%= button_to t("factorin_library.folders.restore.submit"), restore_path, method: :post, params: {at: at.iso8601, plan: plan.fingerprint},
+                class: "btn btn-primary", form: {data: {turbo_frame: "_top"}} %>
+          <button type="button" class="btn btn-secondary"
+                  data-action="resource-viewer#fetchDiff"
+                  data-resource-viewer-diff-url-param="<%= diff_path %>"><%= t("factorin_library.folders.restore.view_changes") %></button>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+</div>

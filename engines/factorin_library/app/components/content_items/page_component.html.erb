@@ -1,0 +1,244 @@
+<%# A host's subscription, ahead of the page (live_updates). %>
+<%= live_updates if live_updates? %>
+<%# Prevent Turbo from caching this page to ensure fresh subscriptions %>
+<% content_for :turbo_cache_control, "no-cache" %>
+
+<% page = capture do %>
+
+    <%= render Pages::PathBarComponent.new(
+      file_path: file_path, file_size: path_bar_file_size,
+      item: path_bar_item) do |component| %>
+      <% component.with_actions do %>
+        <div class="flex items-center gap-0.5">
+          <%# Edit / Save / Cancel act on the content body, so they only show on
+              the main content tab. The option selectors below stay visible on
+              every tab. %>
+          <div
+            class="flex items-center gap-0.5"
+            data-controller="tab-visibility"
+            data-action="content-tabs:changed@document->tab-visibility#update">
+            <% if (toggle = attachment_mode_toggle) %>
+              <%= render toggle %>
+            <% end %>
+            <% if viewer_editable? %>
+              <%= render Ui::UnsavedNoticeComponent.new %>
+              <% if (accept = accept_path) %>
+                <%# An agent changed this file and nobody has said yes. The same state
+                    the sidebar icon marks, with the one action it asks for. %>
+                <%= link_to accept, data: {turbo_method: :patch},
+                    class: "btn btn-success btn-sm whitespace-nowrap me-0.5" do %>
+                  <%= render Ui::IconComponent.new(:check, class: "me-1.5") %><%= t("factorin_library.content_items.page.accept_ai_edits") %>
+                <% end %>
+              <% end %>
+              <% if readonly %>
+                <%# Nothing under a read-only mirror is edited here, so nothing offers to. %>
+                <% unless mirror_read_only? %>
+                  <%= link_to t("factorin_library.pages.edit"),
+                      edit_path,
+                      class: "btn btn-secondary btn-sm",
+                      data: { turbo: true, turbo_frame: "main_content" } %>
+                <% end %>
+              <% else %>
+                <button
+                  type="submit"
+                  form="content_item_form"
+                  class="btn btn-primary btn-sm">
+                  <%= is_new? ? t("factorin_library.content_items.page.create") : t("factorin_library.content_items.page.save") %>
+                </button>
+                <%= link_to t("factorin_library.cancel"),
+                    cancel_url,
+                    class: "btn btn-secondary btn-sm",
+                    data: cancel_turbo_data %>
+              <% end %>
+            <% end %>
+          </div>
+          <% if member? && readonly && facade&.persisted? %>
+            <%= render Pages::OptionsMenuComponent.new(
+                  editable: viewer_editable?,
+                  annotatable: access&.annotatable?,
+                  facade: facade,
+                  kind: kind,
+                  user: user,
+                  update_url: helpers.public_send(:"#{kind}_path", facade),
+                  download_url: download_url,
+                  download_label: attachment? ? t("factorin_library.content_items.page.download_file") : nil,
+                  bundle_download_url: bundle_download_url,
+                  view_url: view_in_browser_url,
+                  print_url: print_url,
+                  delete_url: helpers.library_path(facade),
+                  archivable: archivable?
+                ) %>
+          <% elsif !member? && readonly && facade&.persisted? %>
+            <%# A custom member reading what a grant shows them: no options
+                menu, which is the whole library's, but the bytes are theirs to take. %>
+            <%= link_to(attachment? ? t("factorin_library.content_items.page.download_file") : t("factorin_library.content_items.page.download_markdown"),
+                download_url,
+                class: "btn btn-secondary btn-sm",
+                data: {turbo: false}) %>
+          <% end %>
+        </div>
+      <% end %>
+    <% end %>
+
+    <% main_pane = capture do %>
+      <%= render Ui::ScrollPaneComponent.new do |component| %>
+        <% component.with_pane_content do %>
+
+          <%# multipart for an attachment, whose panel carries a file field the
+              person can drop a replacement into. %>
+          <%= form_with(url: form_url,
+            method: method,
+            scope: kind,
+            id: "content_item_form",
+            multipart: attachment?,
+            class: "flex flex-col h-full",
+            data: {
+              action: (readonly ? nil : "submit->unsaved-text#clearDraft")
+            }.compact) do |form| %>
+
+            <% if stale %>
+              <%= render ContentItems::StaleNoticeComponent.new(
+                stale: stale, base_version: form_object.base_version,
+                opened_item_id: form_object.base_item_id,
+                form_id: "content_item_form", scope: kind) %>
+            <% end %>
+            <%# The version this form was opened on, so a save over a newer
+                one is refused rather than written (VersionGuard), and the
+                file it was opened on, so a save is not written to another
+                that has taken its address (StaleSaves#opened_on!). %>
+            <% unless readonly || is_new? %>
+              <%= form.hidden_field :base_version, value: form_object.base_version %>
+              <%= form.hidden_field :base_item_id, value: form_object.base_item_id %>
+            <% end %>
+
+            <%= render Ui::FormErrorsComponent.new(errors: form_object.errors) %>
+
+            <%# A host's notices, above the name. %>
+            <% if notices? %>
+              <div class="px-8 pt-4 space-y-3">
+                <% notices.each do |notice| %><%= notice %><% end %>
+              </div>
+            <% end %>
+
+            <%# Without the .md — see #name_field_value. %>
+            <%= render Pages::NameComponent.new(form: form, field: :name, heading: t("factorin_library.content_items.page.name"), value: name_field_value, readonly: readonly) do |title| %>
+              <% title.with_prefix do %>
+                <%= title_prefix %>
+              <% end %>
+            <% end %>
+
+            <details data-controller="collapsible"
+                     data-collapsible-storage-key-value="<%= storage_key_for_collapsible %>">
+              <summary
+                class="list-none flex items-center gap-1.5 cursor-pointer px-8 py-3 shrink-0 select-none border-b border-border"
+                data-action="click->collapsible#toggle">
+                <%= render Ui::IconComponent.new(:caret_right, class: "text-disabled-foreground transition-transform duration-200 ease-in-out [details[open]_>_summary_&]:rotate-90") %>
+                <span
+                  class="action-link">
+                  <%= t("factorin_library.content_items.page.properties") %>
+                </span>
+              </summary>
+
+              <div data-collapsible-target="content" class="transition-[height] duration-200 ease-in-out">
+                <% if viewer_editable? %>
+                  <%= render Folders::PlaceFieldComponent.new(
+                    form: form,
+                    library: facade_library,
+                    value: form_object.folder_id,
+                    readonly: readonly,
+                    member: member?, viewer: user) %>
+                <% end %>
+
+                <%# An item has no license of its own: this is the one its folder
+                    grants, and the folder's page is where it is set. %>
+                <%= render Folders::LicenseFieldComponent.new(
+                  form: form,
+                  value: form_object.license,
+                  readonly: true) %>
+
+                <%# Where a file under a mirror came from. The folder's page
+                    offers the sync and the nightly switch; a file inside one
+                    only says whose bytes these are. %>
+                <% if in_mirror? && readonly %>
+                  <%= render Mirrors::SourceComponent.new(
+                    mirror: facade.item.enclosing_mirror,
+                    container_classes: "px-8 py-4 shrink-0 border-b border-border") %>
+                <% end %>
+
+                <% if prompt? %>
+                  <%# selected: the picker as it was posted, on the page a
+                      refused save comes back to. %>
+                  <%= render Requirements::PromptSkillsComponent.new(
+                    form: form,
+                    prompt: facade,
+                    selected: form_object.skill_requirement_ids,
+                    readonly: readonly) %>
+                <% end %>
+
+                <%# A host's sections (property_sections). %>
+                <% property_sections.each do |section| %>
+                  <%= render section.for(form, readonly) %>
+                <% end %>
+
+                <% if prompt? %>
+                  <%= render Prompts::SchemasSectionComponent.new(
+                    form: form,
+                    prompt: form_object,
+                    readonly: readonly) %>
+                <% end %>
+
+                <%= render ContentItems::AddedFrontmatterComponent.new(
+                  facade: facade,
+                  readonly: readonly) %>
+
+                <%# What links here, from what the viewer reaches. %>
+                <% if readonly && item %>
+                  <%= render ContentItems::BacklinksComponent.new(item: item, user: user) %>
+                <% end %>
+              </div>
+            </details>
+
+            <% if readonly == content_readonly? %>
+              <%= main_panel(form) %>
+            <% else %>
+              <div class="p-8">
+                <span class="text-muted-foreground">
+                  <%= t("factorin_library.content_items.page.mirror_read_only") %>
+                </span>
+              </div>
+            <% end %>
+
+          <% end %>
+        <% end %>
+      <% end %>
+    <% end %>
+
+    <%# A thing that does not exist yet has nothing to keep, so a new record is
+        the page alone with no tabs over it. %>
+    <% if tabbed? %>
+      <%= render Pages::TabsComponent.new(item: item, main_label: main_tab, storage_key: storage_key_for_tabs,
+            user: user, access: access) do |tabs| %>
+        <% tabs.with_main do %><%= main_pane %><% end %>
+        <% if histories? %>
+          <% tabs.with_history do %>
+            <%= render Versions::ContentHistoryComponent.new(content_item: item, editable: viewer_editable?, lazy: true) %>
+          <% end %>
+        <% end %>
+      <% end %>
+    <% else %>
+      <%= main_pane %>
+    <% end %>
+<% end %>
+
+<%# The page's own controller and a host's (live_updates) go on one column
+    that wraps it. %>
+<% data = live_updates? ? live_updates.data.dup : {} %>
+<% unless readonly %>
+  <% data[:controller] = [data[:controller], "unsaved-text"].compact.join(" ") %>
+  <% data[:unsaved_text_storage_key_value] = storage_key %>
+<% end %>
+<% if data.any? %>
+  <%= tag.div(page, class: "flex flex-col flex-1 min-h-0 h-full", data: data) %>
+<% else %>
+  <%= page %>
+<% end %>

@@ -1,0 +1,111 @@
+# What the engine's controllers and their concerns tell a person: flash
+# notices and alerts, toasts and the error text a page shows, and the
+# sentences a folder upload's result reads as (FolderUploader::Result).
+en:
+  factorin_library:
+    flash:
+      # FactorinLibrary::Controller#render_not_found, as JSON.
+      controller:
+        not_found: "Not found"
+      folder_destination:
+        move_refused: "You can't move that there."
+        # The option for the library root in a folder select.
+        library_root: "(library root)"
+      # A save over a newer version (StaleSaves), and its "Keep both".
+      stale_saves:
+        copy_label: "%{owner}'s copy"
+        copy: "copy"
+        saved_as: "Edits saved as %{name}"
+        dropped_file: "%{name} changed while you were editing (now version %{version}). Nothing was saved. Open it again and drop your file once more."
+      content_item_control:
+        not_found: "Content item not found"
+      # A note's and a prompt's actions; %{kind} is the kind's label ("Note").
+      content_item_actions:
+        created: "%{kind} was successfully created."
+        updated: "%{kind} was successfully updated."
+        archived: "%{kind} was successfully archived."
+        not_found: "%{kind} not found"
+        accepted: "Accepted."
+        # %{kind} is lowercase: "Converted to prompt."
+        converted: "Converted to %{kind}."
+      content_moving:
+        moved: "%{kind} moved"
+      # A batch of uploaded files, by the kind a markdown file becomes.
+      content_item_uploading:
+        too_large: "%{names} exceeds the file size limit."
+        uploaded:
+          note:
+            one: "Uploaded 1 note."
+            other: "Uploaded %{count} notes."
+          prompt:
+            one: "Uploaded 1 prompt."
+            other: "Uploaded %{count} prompts."
+        stored:
+          one: "Stored 1 attachment."
+          other: "Stored %{count} attachments."
+      attachments:
+        saved: "%{name} saved."
+        deleted: "%{name} deleted."
+        nothing_to_keep: "There is nothing to keep: the form posted no content."
+        not_found: "Attachment not found"
+      content_item_versions:
+        diff_unavailable: "The file could not be read just now, so its changes cannot be shown. Try again in a moment."
+        rollback_refused: "You don't have permission to roll back this item."
+        rolled_back: "Rolled back to v%{version}."
+        rollback_failed: "Rollback failed: %{message}"
+      folders:
+        created: "\"%{name}\" was created."
+        saved: "%{name} saved."
+        moved: "Folder moved"
+        now_skill: "\"%{name}\" is now a skill."
+        now_folder: "\"%{name}\" is now an ordinary folder."
+        not_synced: "%{name} is not synced from a repository"
+        mirror_settings_refused: "Only a library editor changes a mirror's settings."
+        sync_queued: "Sync of \"%{name}\" queued."
+        nothing_to_restore: "Nothing to restore"
+        restored: "Folder restored"
+        archived: "\"%{name}\" was archived."
+        not_found: "Folder not found"
+        skill_mirrored: "Skill mirrored from GitHub."
+        mirrored:
+          one: "\"%{name}\" mirrors %{url}: 1 skill found."
+          other: "\"%{name}\" mirrors %{url}: %{count} skills found."
+      skills:
+        uploaded: "\"%{name}\" was uploaded."
+        # %{refusal} says why it did not become a skill.
+        uploaded_as_folder: "\"%{name}\" was uploaded as a folder. %{refusal}"
+        created: "Skill was successfully created."
+        updated: "Skill was successfully updated."
+        archived: "Skill was successfully archived."
+        not_synced: "%{name} is not synced from a repository"
+        synced: "\"%{name}\" synced from GitHub."
+        sync_failed: "Sync failed: %{message}"
+        rolled_back: "\"%{name}\" rolled back; now at v%{version}."
+        no_version: "No version %{version} of \"%{name}\"."
+        invalid_manifest: "%{file} frontmatter isn't valid YAML, so this skill has no description."
+        invalid_manifest_repair: "Add one and save to repair it."
+        not_found: "Skill not found"
+      skill_files:
+        file_not_found: "File not found: %{path}"
+        not_found: "File not found"
+        created: "File was successfully created."
+        updated: "File was successfully updated."
+        deleted: "File was successfully deleted."
+        directory_deleted: "Directory was successfully deleted."
+        uploaded:
+          one: "Uploaded 1 file."
+          other: "Uploaded %{count} files."
+    # What a folder upload did and could not do (FolderUploader::Result).
+    folder_uploader:
+      nothing: "Nothing new to add."
+      added:
+        one: "Added 1 file."
+        other: "Added %{count} files."
+      added_and_updated:
+        one: "Added 1 file, updated %{updated}."
+        other: "Added %{count} files, updated %{updated}."
+      updated: "updated %{count}."
+      error: "%{path}: %{message}"
+      more:
+        one: "And 1 more."
+        other: "And %{count} more."

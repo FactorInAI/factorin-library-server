@@ -1,0 +1,55 @@
+<%# The frame of every library page: the head, the header, the page, then
+    the overlays and the messages.
+
+    A host adds to it the Rails way, through regions, and nothing here asks
+    what a host is:
+
+      head      tags for <head> (factorin_library/_head), after the engine's
+                basics and ahead of its scripts and stylesheet
+      page      the page as a host frames it, in place of the view alone
+      overlays  what sits over the page: dialogs, banners, and elements a
+                host's own controllers live on
+
+    The header is a component with slots of its own (Layout::HeaderComponent).
+    A host's layout fills these with content_for and renders this one with
+    `render template:`; a host with nothing to add names this layout.
+
+    With no `page`, a page about a library sits in the library's file
+    browser (FileBrowser::ShellComponent): the tree beside it, the page in
+    the frame its links navigate. A host that frames its pages itself (its
+    own `page`) renders the same shell there, with its own `closed:`.
+
+    A page that is not a pane says so with `content_for :frame_target,
+    "_top"`: its links and forms leave the frame, so the address bar follows
+    them (People, an invitation, a library's settings). A host's `page` reads
+    the same region. %>
+<!DOCTYPE html>
+<html class="h-full bg-card" lang="<%= I18n.locale %>">
+  <head>
+    <%= render "factorin_library/head" %>
+  </head>
+  <body class="h-full flex flex-col overflow-hidden" data-controller="theme">
+    <%= render Layout::HeaderComponent.new(library: current_library, user: current_user) %>
+
+    <% if content_for?(:page) %>
+      <%= yield :page %>
+    <% elsif current_library %>
+      <%# resource-viewer opens what a page links into the resource modal and
+          draws a version's diff; `contents` keeps its element out of the
+          body's flex layout. %>
+      <div class="contents" data-controller="resource-viewer">
+        <%= render FileBrowser::ShellComponent.new(library: current_library, frame_id: "main_content",
+              frame_target: content_for(:frame_target).presence) do |shell| %>
+          <% shell.with_page { yield } %>
+        <% end %>
+        <%= render "factorin_library/resource_modal" %>
+      </div>
+    <% else %>
+      <%= tag.main(yield, class: "flex-1 min-h-0 overflow-y-auto") %>
+    <% end %>
+
+    <%= yield :overlays %>
+
+    <%= render "factorin_library/flash" %>
+  </body>
+</html>

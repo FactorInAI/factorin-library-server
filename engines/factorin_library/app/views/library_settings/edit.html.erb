@@ -1,0 +1,62 @@
+<% content_for :title, t("factorin_library.library_settings.title") %>
+<% content_for :frame_target, "_top" %>
+<%# A saved slug changes every address on the page, so the form leaves any
+    frame it was opened in: a frame-only swap would keep the old one in the
+    address bar, the header and the tree. %>
+<%# The slug as it is saved, not as the refused form left it: the form posts
+    to the address the library still has. %>
+<% saved_slug = @library.slug_in_database %>
+
+<div class="p-6">
+  <%= render Ui::PageHeaderComponent.new(title: t("factorin_library.library_settings.title"),
+        parent: {label: @library.name_in_database, path: library_root_path(saved_slug)}) do |header| %>
+    <% header.with_actions do %>
+      <%= link_to t("factorin_library.library_settings.export"), library_export_path(saved_slug),
+            class: "btn btn-secondary btn-sm", data: {turbo: false} %>
+    <% end %>
+  <% end %>
+
+  <% if (notice = settings_notice) %>
+    <div class="mb-8 max-w-2xl" data-settings-notice><%= render notice %></div>
+  <% end %>
+
+  <%= form_with(model: @library, scope: :library, url: library_settings_path(saved_slug), method: :patch, class: "max-w-md", data: {library_settings: true, turbo_frame: "_top"}) do |form| %>
+    <%= render Ui::FormErrorsComponent.new(errors: @library.errors) %>
+
+    <div class="form-group">
+      <%= form.label :name, t("factorin_library.library_settings.name") %>
+      <%= form.text_field :name, required: true, class: "form-control" %>
+    </div>
+
+    <div class="form-group">
+      <%= form.label :slug, t("factorin_library.library_settings.slug") %>
+      <%= form.text_field :slug, required: true, class: "form-control", autocomplete: "off", spellcheck: false,
+            minlength: Library::SLUG_LENGTH.min, maxlength: Library::SLUG_LENGTH.max, aria: {describedby: "slug-hint"} %>
+      <p id="slug-hint" class="form-hint"><%= t("factorin_library.library_settings.slug_hint", url: library_root_url(saved_slug)) %></p>
+    </div>
+
+    <div class="form-group flex gap-2">
+      <%= form.button t("factorin_library.library_settings.save"), class: "btn btn-primary" %>
+      <%= link_to t("factorin_library.cancel"), library_root_path(saved_slug), class: "btn btn-secondary" %>
+    </div>
+  <% end %>
+
+  <%# A library's export, from this server or another, brought in: its files
+      at their paths and its mirrors added again (LibraryImporter). A write
+      to what the library holds, so a closed library is offered none. %>
+  <% unless current_library.read_only? %>
+  <section class="max-w-md mt-10" aria-labelledby="library-import-heading">
+    <h2 id="library-import-heading" class="subhead-label mb-3"><%= t("factorin_library.library_import.heading") %></h2>
+    <p class="form-hint mb-3"><%= t("factorin_library.library_import.hint") %></p>
+    <%= form_with(url: library_import_path(saved_slug), method: :post, multipart: true, data: {turbo: false}) do |form| %>
+      <div class="form-group">
+        <%= form.label :archive, t("factorin_library.library_import.archive") %>
+        <%= form.file_field :archive, accept: ".zip,application/zip", required: true, class: "form-control" %>
+      </div>
+      <div class="form-group">
+        <%= form.button t("factorin_library.library_import.submit"), class: "btn btn-secondary" %>
+      </div>
+    <% end %>
+  </section>
+  <% end %>
+</div>

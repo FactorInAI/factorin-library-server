@@ -1,0 +1,9 @@
+<% content_for :title, "#{@skill.label} - #{@file_path}" %>
+
+<%= render Files::ViewerComponent.new(
+  file_path: "#{@skill.path}/#{@file_path}",
+  file_content: @file_content,
+  file_size: @file_content&.bytesize.to_i,
+  mode: @mode,
+  source: Files::SkillFileSource.new(skill: @skill, file_path: "#{@skill.path}/#{@file_path}"),
+  viewer_editable: viewer_editable) %>

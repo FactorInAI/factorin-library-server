@@ -1,0 +1,40 @@
+/* "You are here", in one place.
+ *
+ * Three surfaces mark a current thing — the header nav, a set of segmented
+ * tabs, and the row the file browser highlights — and none of them does it
+ * in `info-container`, the app's blue. Three blue grounds on one screen,
+ * beside a blue kind badge and a blue focus ring, is a crowd: color stops
+ * meaning anything in particular when everything current is wearing it.
+ *
+ * So selection is stone. `muted` is the ground and `foreground` the ink, which
+ * is exactly what the header nav hovers to — being on a thing and being about
+ * to click it should not be two different colors.
+ *
+ * This file is the ground half only. The other half is a `foreground` rule on
+ * whichever edge the geometry offers — none on a dense row, the bottom edge on
+ * a `.segmented-tab`, all the way round on a `.selectable-card` — and it lives
+ * with each of those components. Ground and rule together are the whole ladder
+ * of emphasis; nothing selected is blue, so
+ * `ring` means a keyboard is here and nothing else.
+ *
+ * This is a CLASS, not a token. Its value equals `muted` in both themes, and a
+ * token whose value equals another's is not a token. What the role earns is a name, so the four places
+ * that use it move together and a future decision to make selection diverge
+ * from a hover is one edit here.
+ *
+ *   .is-selected     set by markup or by JavaScript (sidebar_nav_controller,
+ *                    content_item_search_controller)
+ *   .is-selectable   on a label whose own radio decides it — segmented tabs
+ *                    and selectable cards, where there is no server render to
+ *                    hang a class on and no JavaScript either
+ *
+ * UNLAYERED on purpose, like the other state classes: these sit on elements
+ * that already carry resting utilities (`bg-card` on a tab, `text-muted-foreground`
+ * on a nav item), and Tailwind's utilities layer outranks `components` whatever
+ * the specificity. A state has to beat a resting style.
+ */
+.is-selected,
+.is-selectable:has(:checked) {
+  background-color: var(--color-muted);
+  color: var(--color-foreground);
+}

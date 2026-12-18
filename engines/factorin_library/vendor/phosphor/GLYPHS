@@ -1,0 +1,83 @@
+# The Phosphor glyphs Ui::IconComponent may draw, one per line, each in one
+# weight: fill, unless the line names `regular`. bin/vendor-phosphor copies
+# each into svg/.
+#
+# The weight says what the glyph stands for. A thing — a file, a folder, a
+# token, a person — and a state — done, failed, stopped, waiting — is drawn
+# filled: it is a mark on the page, and a solid shape reads as one at a
+# glance. An action a person takes — the header's alerts and theme, a menu's
+# copy, move, download, print and delete, the arrows on a link, help — is
+# drawn as a line: a control, lighter than the content it acts on, and the
+# lines sit more evenly beside the words they label. A glyph serves one role
+# or the other; one that would serve both is two names. Madmin's Icons page
+# lists the two weights apart.
+arrow-circle-right regular
+arrow-down
+arrow-line-down regular
+arrow-right
+arrow-square-out regular
+arrows-left-right regular
+bell regular
+brackets-curly regular
+brain
+caret-down regular
+caret-right regular
+caret-up regular
+chats regular
+check regular
+check-circle
+clock
+code
+coins
+copy regular
+currency-circle-dollar
+dots-six-vertical regular
+download-simple regular
+file
+file-arrow-up regular
+file-code
+file-pdf
+file-text
+file-zip regular
+flag regular
+folder
+folder-open
+git-commit
+github-logo
+globe regular
+hand-palm
+hourglass
+image
+info
+lightning
+list regular
+lock
+magic-wand
+magnifying-glass regular
+microphone regular
+moon regular
+pencil-simple regular
+plant regular
+play-circle
+plug
+plus regular
+printer regular
+question regular
+repeat
+robot
+sparkle
+speaker-high
+sun regular
+table
+tag
+terminal-window
+timer
+trash regular
+users regular
+video
+warning
+warning-circle
+waveform regular
+wrench
+x regular
+x-circle

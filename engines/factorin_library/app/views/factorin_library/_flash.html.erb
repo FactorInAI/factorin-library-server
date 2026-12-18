@@ -1,0 +1,22 @@
+<%# Where messages appear: the flash a redirect carries, and whatever a
+    stream prepends to #toasts later. The region is a manual popover
+    (the toasts controller) so a toast sits above an open dialog.
+
+    A hash-valued flash is a toast of its own ({title:, description:,
+    icon_name:, dismiss_after:, link:}); `alert` and `notice` strings are an
+    error and a notice. #flash is kept, empty, for anything that targets it. %>
+<div id="flash" data-turbo-temporary></div>
+
+<div id="toasts" popover="manual" data-controller="toasts" data-turbo-temporary>
+  <% flash.each do |_key, value| %>
+    <% if value.is_a?(Hash) %>
+      <%= render Ui::ToastComponent.from_flash(value) %>
+    <% end %>
+  <% end %>
+  <% if flash[:alert].present? && !flash[:alert].is_a?(Hash) %>
+    <%= render Ui::ToastComponent.new(message: flash[:alert], type: :alert) %>
+  <% end %>
+  <% if flash[:notice].present? && !flash[:notice].is_a?(Hash) %>
+    <%= render Ui::ToastComponent.new(message: flash[:notice], type: :notice) %>
+  <% end %>
+</div>

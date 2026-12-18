@@ -1,0 +1,29 @@
+<%# The page of a note, a prompt or an attachment, read or edited
+    (ContentItems::PageComponent). Each kind's show view renders this, and so
+    does its edit view.
+
+    Locals:
+      facade       — the item's facade (a Note, a Prompt or an Attachment)
+      form_object  — its form object
+      kind         — :note, :prompt or :attachment
+      readonly     — whether the page reads rather than edits (default true)
+      file_content, file_mode — an attachment's bytes and how to show them
+      stale        — the refusal of a save over a newer version, on the edit
+                     page it comes back to %>
+<% readonly = local_assigns.fetch(:readonly, true) %>
+
+<%= render ContentItems::PageComponent.new(
+  facade: facade,
+  form_object: form_object,
+  kind: kind,
+  readonly: readonly,
+  viewer_editable: viewer_editable,
+  member: viewer_member,
+  histories: viewer_histories,
+  archivable: viewer_archivable,
+  access: viewer_access,
+  library: current_library,
+  main_tab_label: (kind.to_sym == :attachment ? t("factorin_library.content_items.file_tab") : nil),
+  file_content: local_assigns[:file_content],
+  file_mode: local_assigns.fetch(:file_mode, :view),
+  stale: local_assigns[:stale]) %>

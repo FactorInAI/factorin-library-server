@@ -1,0 +1,55 @@
+# The words the engine's interface primitives (app/components/ui) and its page frame say when a caller gives them none.
+en:
+  factorin_library:
+    ui:
+      # Ui::IndexComponent's and Ui::ResourceListComponent's empty sentence.
+      nothing_here_yet: "Nothing here yet."
+      alert:
+        errors_prohibited:
+          one: "%{count} error prohibited this from being saved:"
+          other: "%{count} errors prohibited this from being saved:"
+      code_editor:
+        dictate: "Dictate"
+      drop_zone:
+        or_choose_folder_html: "or %{folder}"
+        choose_folder: "choose a folder"
+      feed:
+        empty: "No history."
+      index:
+        no_matches: "No matches."
+      inline_disclosure:
+        edit: "Edit"
+        done: "Done"
+      listbox:
+        placeholder: "Select..."
+        search_placeholder: "Type to filter…"
+        filter_options: "Filter options"
+        no_matches: "No matches"
+      popover:
+        trigger: "Hover for details"
+      # The page a form gives way to in a closed library
+      # (FactorinLibrary::ReadOnlyPageComponent).
+      read_only_page:
+        title: "This library is read-only"
+      relative_time:
+        ago: "%{time} ago"
+        # strftime, for the full time a relative one shows on hover.
+        absolute_format: "%B %-d, %Y at %H:%M"
+      resource_list:
+        filter_placeholder: "Filter…"
+        updated: "Updated"
+        timestamp: "%{label} %{time} ago"
+      status_badge:
+        read_only: "Read-only"
+        # A status with a count ("2 Editors"); the label comes pluralized.
+        counted: "%{count} %{label}"
+      tabs:
+        label: "Tabs"
+      toast:
+        # A toast's title when it is given none, by type.
+        titles:
+          notice: "Success"
+          alert: "Error"
+          info: "Notice"
+      toggle_switch:
+        aria_label: "Toggle %{label}"

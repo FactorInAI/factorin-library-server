@@ -1,0 +1,49 @@
+<% content_for :title, t("factorin_library.pages.new_title", model: t("factorin_library.skills.model")) %>
+
+<% if @mode == "create" %>
+  <%# A skill is a folder, so it is made on the page a folder has. Name,
+      description, where it lives — and Create writes the blank SKILL.md that
+      is the skill. %>
+  <%= render Folders::PageComponent.new(
+    folder: Folder.new(library: current_library, kind: "skill",
+                       parent_id: @skill_form.folder_id.presence),
+    form_object: @skill_form,
+    library: current_library,
+    making: :skill) %>
+<% else %>
+  <%# The zone takes the folder the skill lives in, or a ZIP of that folder:
+      its shape is kept, SKILL.md makes it a skill, and support files are typed
+      the way every other upload types them. A skill also arrives written from
+      scratch, or as a mirror of a repository that already holds one. %>
+  <%= render NewContent::PageComponent.new(
+      heading: t("factorin_library.skills.new.title"),
+      destination_path: @destination_path,
+      placeholder: ContentItem.untitled_name("skill"),
+      navigate_frame: @navigate_frame,
+      upload: NewContent::PageComponent::Upload.new(
+        url: upload_skills_path,
+        field_name: "files[]",
+        accept: ContentItemUploading::ACCEPT,
+        directory: true,
+        max_file_size: AttachmentManager.max_size,
+        submit_label: t("factorin_library.skills.new.upload"),
+        hint: NewContent::PageComponent.hint(
+          accepting: t("factorin_library.skills.new.accepting"), max_bytes: AttachmentManager.max_size),
+        destination: NewContent::PageComponent::Destination.new(
+          name: :folder_id, label: t("factorin_library.skills.new.destination"),
+          hint: t("factorin_library.skills.new.destination_hint"),
+          options: @folder_options,
+          selected: @skill_form.folder_id)),
+      actions: [
+        NewContent::PageComponent::Action.new(
+          path: new_skill_path(form: "create", folder_id: @skill_form.folder_id),
+          label: t("factorin_library.skills.new.create"),
+          description: t("factorin_library.skills.new.create_description")),
+        # A mirror connects the library to a repository, so the card asks the
+        # library role (FoldersController#new).
+        (NewContent::PageComponent::Action.new(
+          path: library_new_folder_path(current_library.slug, form: "mirror", folder_id: @skill_form.folder_id),
+          label: t("factorin_library.skills.new.mirror"),
+          description: t("factorin_library.new_content.mirror_from_github")) if library_role_writes?)
+      ].compact) %>
+<% end %>

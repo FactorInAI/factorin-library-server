@@ -1,0 +1,28 @@
+<% if lazy? %>
+<%= lazy_frame %>
+<% else %>
+<%= turbo_frame_tag frame_id, target: "_top" do %>
+<%= render Ui::FeedComponent.new(bare: continuation?, empty_message: t("factorin_library.versions.content_history.empty")) do |feed| %>
+  <% groups.each do |group| %>
+    <% feed.with_row do %>
+      <%= render Versions::RowComponent.new(version: group.first, editable: editable) %>
+      <% if group.size > 1 %>
+        <li class="px-4 py-3 sm:px-6">
+          <details class="text-body-sm">
+            <summary class="cursor-pointer pl-23 text-muted-foreground hover:text-foreground">
+              <%= fold_label(group) %>
+            </summary>
+            <ul role="list" class="mt-2 list-none divide-y divide-border">
+              <% group.drop(1).each do |version| %>
+                <%= render Versions::RowComponent.new(version: version, editable: editable) %>
+              <% end %>
+            </ul>
+          </details>
+        </li>
+      <% end %>
+    <% end %>
+  <% end %>
+  <% feed.with_continuation { older_frame } if older? %>
+<% end %>
+<% end %>
+<% end %>

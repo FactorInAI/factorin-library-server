@@ -1,0 +1,61 @@
+<% if readonly %>
+  <% if skill_indexes.any? %>
+    <div class="flex flex-wrap gap-2 has-[>*]:my-2">
+      <% skill_indexes.each do |skill_index| %>
+        <span class="<%= chip_classes %>"><%= skill_index.label.presence || skill_index.name %></span>
+      <% end %>
+    </div>
+  <% end %>
+<% else %>
+  <div data-controller="content-item-search"
+       data-content-item-search-url-value="<%= search_url %>"
+       data-content-item-search-multiple-value="true"
+       data-content-item-search-content-type-value="skill">
+
+    <div class="relative">
+      <%= text_field_tag :skill_search,
+          "",
+          class: "form-control",
+          data: {
+            content_item_search_target: "input",
+            action: "input->content-item-search#search blur->content-item-search#hideResults"
+          },
+          placeholder: t("factorin_library.requirements.skill_picker.placeholder"),
+          autocomplete: "off" %>
+
+      <div data-content-item-search-target="results"
+           class="hidden absolute z-10 w-full mt-1 bg-card rounded-sm border border-border shadow-floating border border-border">
+      </div>
+    </div>
+
+    <div data-content-item-search-target="chips" class="flex flex-wrap gap-2 has-[>*]:my-2">
+      <% skill_indexes.each do |skill_index| %>
+        <div class="<%= chip_classes %>" data-item-id="<%= skill_index.folder_id %>">
+          <span class="item-title"><%= skill_index.label.presence || skill_index.name %></span>
+          <button type="button"
+                  data-action="click->content-item-search#removeChip"
+                  class="<%= remove_classes %>">
+            ×
+          </button>
+        </div>
+      <% end %>
+    </div>
+
+    <%# Template for dynamically-added chips — cloned by content-item-search#addChip %>
+    <template data-content-item-search-target="chipTemplate">
+      <div class="<%= chip_classes %>" data-item-id="__ITEM_ID__">
+        <span class="item-title">__ITEM_TITLE__</span>
+        <button type="button"
+                data-action="click->content-item-search#removeChip"
+                class="action-link">
+          ×
+        </button>
+      </div>
+    </template>
+
+    <input type="hidden"
+           name="<%= field_name %>"
+           data-content-item-search-target="selectedIds"
+           value="<%= skill_ids_json %>">
+  </div>
+<% end %>

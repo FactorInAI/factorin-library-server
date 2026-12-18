@@ -1,0 +1,118 @@
+# A page's chrome (Pages::: its name, Options menu and tabs), the histories (Versions::), a requirement declaration's pickers and issues (Requirements::) and a prompt's schemas (Prompts::).
+en:
+  factorin_library:
+    pages:
+      # What the page area shows for an address with nothing at it, such as a
+      # link to a file that was never made (factorin_library/not_found).
+      not_found:
+        title: "Nothing here"
+        description: "No file or folder is at this address. It may have been moved, renamed or archived, or not made yet."
+      # The name field at the top of an item's or a folder's page (Pages::NameComponent).
+      name:
+        heading: "Name"
+        untitled: "Untitled"
+      # The Options menu (Pages::OptionsMenuComponent).
+      options_menu:
+        options: "Options"
+        # %{kind} is the kind as code names it: note, prompt, attachment, skill, folder.
+        aria_label: "Options for this %{kind}"
+        copy_markdown: "Copy markdown"
+        download_md: "Download .md file"
+        download_with_skills: "Download with skills"
+        view_in_browser: "View in browser"
+        print: "Print"
+        restore: "Restore to a point in time"
+        delete: "Delete"
+        confirm_delete_folder: "Delete this folder and everything in it?"
+        confirm_delete: "Delete this %{kind}?"
+        convert_to_folder: "Convert to folder"
+        convert_to_skill: "Convert to skill"
+        # %{kind} is the kind's label in lowercase: "Convert to prompt".
+        convert_to: "Convert to %{kind}"
+      tabs:
+        version_history: "Version history"
+    versions:
+      # A version's number wherever it is shown as a badge ("v3").
+      number: "v%{number}"
+      roll_back_to: "Roll back to v%{number}"
+      roll_back_here: "Roll back to here"
+      view_changes: "View changes"
+      by: "by %{name}"
+      system: "System"
+      # A row's title, before the source badge: "Edited via".
+      verb_via: "%{verb} via"
+      older: "Older versions"
+      # What was done to make a version (Versions::Verbs).
+      verbs:
+        created: "Created"
+        synced: "Synced"
+        uploaded: "Uploaded"
+        rolled_back: "Rolled back"
+        edited: "Edited"
+        changed: "Changed"
+      # A content item's history (Versions::ContentHistoryComponent, Versions::RowComponent).
+      content_history:
+        empty: "No version history."
+        fold:
+          one: "%{count} earlier version"
+          other: "%{count} earlier versions"
+      row:
+        rollback_hint_html: "Append a copy of <span class=\"font-mono\">v%{number}</span> as the new current version."
+        rollback_confirm: "Roll back to v%{number}? This appends a new version with this content."
+        rolled_back_to_html: "to <span class=\"font-mono\">v%{number}</span>"
+      # A skill's history (Versions::SkillHistoryComponent).
+      skill_history:
+        empty: "No versions yet. The first is recorded when a file in the skill is saved."
+        rollback_hint_html: "Restore every file in the skill to the state <span class=\"font-mono\">v%{number}</span> recorded, as a new version."
+        rollback_confirm: "Roll back the whole skill to v%{number}? Files added since are removed; files changed since are restored."
+        current_version: "Current version"
+        files:
+          one: "%{count} file"
+          other: "%{count} files"
+    requirements:
+      # What a declaration says that this library cannot use (Requirements::IssuesComponent).
+      issues:
+        unreadable: "Unreadable"
+        missing: "Missing"
+        ignored: "Ignored"
+        remove: "Remove %{label}"
+        # %{message} is why the declaration could not be read.
+        unreadable_explanation: "%{message}. Fix the file, or remove it to replace it with what is picked here."
+      prompt_skills:
+        label: "Skills required"
+        tooltip: "Skills that should be attached when this prompt is used."
+        hint: "Skills listed here will be pre-populated when this prompt is used."
+      skill_picker:
+        placeholder: "Type to search skills..."
+    prompts:
+      # A prompt's structured inputs and outputs (Prompts::SchemasSectionComponent).
+      schemas:
+        label: "Structured inputs & outputs"
+        tooltip: "Define structured inputs and outputs for prompts. Useful for chaining multiple prompts together in a single run."
+        input: "Input"
+        output: "Output"
+      # One schema's editor (Prompts::SchemaEditorComponent). %{label} is
+      # what a property is called here ("Input"), lowercased where the
+      # sentence needs it.
+      schema_editor:
+        default_label: "Property"
+        add: "+ Add %{label}"
+        move_up: "Move %{label} up"
+        move_down: "Move %{label} down"
+        remove: "Remove %{label}"
+        name: "%{label} name"
+        type: "Type"
+        description: "Description"
+        description_placeholder: "Describe this property"
+        # The JSON Schema types a property may take.
+        types:
+          string: "String"
+          number: "Number"
+          integer: "Integer"
+          boolean: "Boolean"
+          array: "Array"
+      # A schema read, not edited (Prompts::SchemaTableComponent).
+      schema_table:
+        property: "Property"
+        type: "Type"
+        description: "Description"

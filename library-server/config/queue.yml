@@ -1,0 +1,22 @@
+# Solid Queue's processes (bin/jobs, or the supervisor config/puma.rb starts
+# inside the web server): one dispatcher, which moves a job due later onto the
+# queue and runs config/recurring.yml, and one worker for every queue.
+# JOB_CONCURRENCY forks more workers where a host has the cores for them.
+default: &default
+  dispatchers:
+    - polling_interval: 1
+      batch_size: 500
+  workers:
+    - queues: "*"
+      threads: 3
+      processes: <%= ENV.fetch("JOB_CONCURRENCY", 1) %>
+      polling_interval: 0.1
+
+development:
+  <<: *default
+
+test:
+  <<: *default
+
+production:
+  <<: *default

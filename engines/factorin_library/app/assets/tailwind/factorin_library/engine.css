@@ -1,0 +1,69 @@
+/* The library engine's stylesheet: its tokens, both themes and every
+   component rule its pages draw with.
+
+   It does not import Tailwind. A host's own entry does, then the two plugins,
+   then this file by its path, then anything of its own:
+
+     @import "tailwindcss";
+     @plugin "@tailwindcss/forms";
+     @plugin "@tailwindcss/typography";
+     @import "<path to>/engines/factorin_library/app/assets/tailwind/factorin_library/engine.css";
+
+   That order is part of the host contract (library-server/ARCHITECTURE.md). The
+   path is relative to the host's entry and the engine sits beside the host
+   in this repository, so the build needs no generated entry and no
+   `tailwindcss:engines` step: `bin/lint`, CI and `tailwindcss:build` build it
+   as they find it. A host's rule that redefines one of these classes is
+   decided by import order on every page, so a host defines classes of its own
+   rather than restyling these. */
+
+/* Tailwind reads the engine's views, components and scripts for the
+   utilities they name, wherever the host's own build runs from. */
+@source "../../../components";
+@source "../../../views";
+@source "../../../javascript";
+
+/* Classes the engine builds by interpolation, which the scanner cannot see:
+   the file icon's extension hues, light and mirrored for dark
+   (Ui::FileIconComponent::EXTENSION_COLORS). */
+@source inline('{,dark:}text-{amber,blue,cyan,emerald,fuchsia,gray,green,indigo,lime,orange,pink,purple,red,rose,sky,stone,teal,violet,yellow}-{200,300,400,500,600,700}');
+
+/* Dark is a class on the root, set by the theme controller before the page
+   paints (factorin_library/_theme_script), never a media query. */
+@variant dark (&:where(.dark, .dark *));
+
+@import "./tokens.css";
+
+/* Unlayered: @font-face belongs to no layer, and the faces must resolve
+   before anything asks for the families. */
+@import "./components/fonts.css";
+
+@import "./themes/light.css" layer(theme);
+@import "./themes/dark.css" layer(theme);
+
+@import "./components/base.css" layer(components);
+@import "./components/animation.css" layer(components);
+@import "./components/typography.css" layer(components);
+@import "./components/buttons.css" layer(components);
+@import "./components/forms.css" layer(components);
+@import "./components/tabs.css" layer(components);
+@import "./components/modal.css" layer(components);
+@import "./components/toasts.css" layer(components);
+@import "./components/tooltips.css" layer(components);
+@import "./components/codemirror.css" layer(components);
+/* The diff viewer's own stylesheet, vendored with its script (MIT), then
+   our corrections to it. */
+@import "../../../../vendor/stylesheets/diff2html.min.css" layer(components);
+@import "./components/diff2html.css" layer(components);
+
+/* In utilities: it corrects the typography plugin, which is a utility, and
+   revert-layer has to sit in the layer it reverts. */
+@import "./components/prose.css" layer(utilities);
+
+/* Unlayered on purpose: each is a state class (set by a script, or by a
+   control the element holds) over an element that already wears resting
+   utilities, and Tailwind's utilities layer outranks any component rule.
+   A state must beat a resting style; nothing else here is unlayered. */
+@import "./components/drop_target.css";
+@import "./components/file_browser.css";
+@import "./components/selected.css";

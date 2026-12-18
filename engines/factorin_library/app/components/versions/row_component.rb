@@ -1,0 +1,60 @@
+# frozen_string_literal: true
+
+# One version in a content item's history (Versions::ContentHistoryComponent):
+# its number, which rolls back to it where the viewer may write, what was done
+# and through what, who did it, the message it was saved with, the diff, and
+# when.
+#
+# A host says more about who wrote a version (`attribution`, drawn where the
+# author's name goes) from a module prepended through the
+# :versions_row_component load hook, reading #version.
+class Versions::RowComponent < FactorinLibrary::Component
+  renders_one :attribution
+
+  # editable: whether the viewer may write the item, and so roll it back.
+  def initialize(version:, editable: false)
+    @version = version
+    @editable = editable
+  end
+
+  attr_reader :version
+
+  # What was done (Versions::Verbs); a host that knows more may say more.
+  def verb = Versions::Verbs.for(version)
+
+  def rolled_back_from_version_number
+    version.rollback_version_number if version.source == "rollback"
+  end
+
+  def content_item = version.content_item
+
+  def current_version?
+    content_item.current_version&.version_number == version.version_number
+  end
+
+  def rollbackable?
+    @editable && !current_version? && content_item.rollbackable?
+  end
+
+  def rollback_path
+    helpers.library_rollback_content_item_version_path(
+      library_slug: content_item.library.slug,
+      content_item_id: content_item.id,
+      version_number: version.version_number
+    )
+  end
+
+  # Where the resource viewer fetches this version's unified diff from.
+  def diff_path = self.class.diff_path(version)
+
+  def self.diff_path(version)
+    item = version.content_item
+    Rails.application.routes.url_helpers.library_diff_content_item_version_path(
+      library_slug: item.library.slug,
+      content_item_id: item.id,
+      version_number: version.version_number
+    )
+  end
+
+  ActiveSupport.run_load_hooks(:versions_row_component, self)
+end

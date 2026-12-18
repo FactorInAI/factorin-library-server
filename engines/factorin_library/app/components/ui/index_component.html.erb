@@ -1,0 +1,33 @@
+<%= tag.div id: id, class: extra_class, data: ({controller: "resource-list"} if searchable?) do %>
+  <% if toolbar? %>
+    <div class="flex items-center gap-3 mb-4">
+      <% if searchable? %>
+        <input type="search"
+               id="<%= search_id %>"
+               placeholder="<%= search %>"
+               aria-label="<%= search %>"
+               autocomplete="off"
+               class="form-control flex-1 sm:max-w-xs text-body-md"
+               data-resource-list-target="input"
+               data-action="input->resource-list#filter">
+      <% end %>
+      <% if action? %>
+        <div class="ml-auto flex items-center gap-2 shrink-0"><%= action %></div>
+      <% end %>
+    </div>
+  <% end %>
+
+  <%= note %>
+  <% if rows.any? %>
+    <div>
+      <% rows.each do |row| %>
+        <%= row %>
+      <% end %>
+    </div>
+    <% if searchable? %>
+      <p hidden class="text-disabled-foreground italic py-3" data-resource-list-target="blank"><%= t("factorin_library.ui.index.no_matches") %></p>
+    <% end %>
+  <% else %>
+    <%= render Ui::EmptyStateComponent.new(message: empty) %>
+  <% end %>
+<% end %>

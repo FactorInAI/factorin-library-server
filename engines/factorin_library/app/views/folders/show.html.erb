@@ -1,0 +1,14 @@
+<% content_for :title, @folder.name %>
+
+<%= render Folders::PageComponent.new(
+  folder: @folder,
+  form_object: @folder_form,
+  library: current_library,
+  readonly: @readonly,
+  viewer_editable: viewer_editable,
+  member: viewer_member,
+  annotatable: viewer_annotatable,
+  histories: viewer_histories,
+  archivable: viewer_archivable,
+  access: @content_access,
+  placeable: @content_access.nil? || @content_access.allows?(:rename)) %>

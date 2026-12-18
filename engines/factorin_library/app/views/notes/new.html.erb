@@ -1,0 +1,36 @@
+<%# One word for the kind, from the locale — this page is where "New Note" in
+    the menu lands, so it has to call it the same thing. %>
+<% kind = ContentItem.kind_label("note") %>
+<% content_for :title, t("factorin_library.pages.new_title", model: kind.downcase) %>
+
+<% if @mode == "create" %>
+  <%= render "content_items/page", facade: @note, form_object: @note_form, kind: :note, readonly: !viewer_editable %>
+<% else %>
+  <%= render NewContent::PageComponent.new(
+      heading: t("factorin_library.pages.new_title", model: kind.downcase),
+      destination_path: @destination_path,
+      placeholder: ContentItem.untitled_name("note"),
+      navigate_frame: @navigate_frame,
+      upload: NewContent::PageComponent::Upload.new(
+        url: upload_notes_path,
+        field_name: "files[]",
+        accept: ContentItemUploading::ACCEPT,
+        max_file_size: AttachmentManager.max_size,
+        hint: NewContent::PageComponent.hint(
+          accepting: t("factorin_library.content_items.upload_accepting"), max_bytes: ContentVersion.max_size),
+        destination: NewContent::PageComponent::Destination.new(
+          name: :folder_id, label: t("factorin_library.notes.new.destination"),
+          hint: upload_hint,
+          options: @folder_options,
+          selected: @note_form.folder_id)),
+      actions: [
+        NewContent::PageComponent::Action.new(
+          path: new_note_path(form: "create", folder_id: @note_form.folder_id),
+          label: t("factorin_library.content_items.create_kind", kind: kind.downcase),
+          description: t("factorin_library.notes.new.create_description", kind: kind.downcase))
+      ]) do |page| %>
+    <% if (notice = upload_notice) %>
+      <% page.with_notice { render(notice) } %>
+    <% end %>
+  <% end %>
+<% end %>

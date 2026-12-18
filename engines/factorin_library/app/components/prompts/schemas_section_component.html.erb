@@ -1,0 +1,30 @@
+<div class="<%= container_classes %> px-8 py-4 shrink-0 border-b border-border">
+  <label class="subhead-label flex items-center gap-1">
+    <%= t("factorin_library.prompts.schemas.label") %>
+    <span data-controller="tooltip"
+          data-tooltip-content-value="<%= t("factorin_library.prompts.schemas.tooltip") %>"
+          data-tooltip-placement-value="top-start"
+          class="inline-flex">
+      <%= render Ui::IconComponent.new(:question, class: "text-disabled-foreground") %>
+    </span>
+  </label>
+  <%= render Prompts::SchemaEditorComponent.new(
+    form: form,
+    field: :input_schema,
+    label: t("factorin_library.prompts.schemas.input"),
+    schema_value: prompt.input_schema || {},
+    readonly: readonly
+  ) %>
+
+  <% unless readonly %>
+    <div class="my-4 border-t border-border"></div>
+  <% end %>
+
+  <%= render Prompts::SchemaEditorComponent.new(
+    form: form,
+    field: :output_schema,
+    label: t("factorin_library.prompts.schemas.output"),
+    schema_value: prompt.output_schema || {},
+    readonly: readonly
+  ) %>
+</div>

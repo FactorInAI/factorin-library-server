@@ -1,0 +1,66 @@
+/* One dotted outline, for every place a file can be dropped.
+ *
+ * Two classes, and both are STATE -- which is why this file is one of the two
+ * imported unlayered. The resting outline a zone wears before any drag started
+ * (.drop-target-standing) is an ordinary component style and lives in
+ * forms.css; it is declared there so these two still win, because a state has
+ * to beat a resting style.
+ *
+ * Applied by whatever is handling the drag:
+ *   .drop-target-active — something is being dragged that this zone accepts
+ *   .drop-target-hover  — and it is currently over this zone
+ *
+ * Both a drag inside the app (droppable_controller, moving a content item
+ * between folders) and a drag in from the desktop (file_drop_controller) use
+ * them, so a person learns the outline once. Color is the whole of the
+ * difference: blue is "you may drop here", green is "let go and it lands".
+ *
+ * The green plus a person sees under the cursor on a file drag is not drawn
+ * here — it is the operating system's own copy affordance, which appears
+ * because file_drop_controller sets dataTransfer.dropEffect to "copy".
+ *
+ * Layout and shape are deliberately absent from the two state classes: a state
+ * is a color and a line style, and a zone's size and corner radius belong to
+ * its own context. Otherwise a drag would round the corners of a file-browser
+ * row, or square off a panel-sized zone half way through.
+ *
+ * THE LINE IS AN OUTLINE, NOT A BORDER, AND IT IS DRAWN INSIDE THE BOX.
+ *
+ * A border takes room. A drag lights every folder that will take the row at
+ * once, and if each of them grew a 2px border (plus padding to make room for
+ * it) a tree of thirty folders would grow by hundreds of pixels the instant
+ * the drag began. Everything would move out from under the pointer, and the
+ * folder you were aiming at would be somewhere else. An outline is
+ * painted, not laid out, and -outline-offset-2 keeps it inside the zone so a
+ * neighbor or an overflow clip cannot hide it. On a standing zone it lands
+ * exactly over the resting dashed border.
+ */
+/* Both states are a container tint at full strength, the same one the app's
+ * hovers use, not a translucent wash of the *ink*: 20% of a dark blue over a
+ * pale page mixes to gray, and the zone would read as muddy next to the very
+ * hovers it is meant to match. */
+.drop-target-active {
+  @apply outline-2 outline-dashed -outline-offset-2 outline-info bg-info-container;
+}
+
+.drop-target-hover {
+  @apply outline-solid outline-success bg-success-container;
+}
+
+/* WHILE A DRAG IS IN FLIGHT, A FOLDER ROW IS A DROP TARGET FIRST.
+ *
+ * A collapsed folder takes a drop through an overlay that covers its whole row
+ * (the children area, absolutely positioned over it -- see
+ * Navigation::FileBrowserNodeComponent's template). The caret and the folder's
+ * name sit ABOVE that overlay on `relative z-10`, which is what keeps them
+ * clickable at rest -- and which also means a drag passing over them never
+ * reaches the zone underneath. So a drop would register on the padding and
+ * the space after the name, and miss on the two things the eye aims at.
+ *
+ * Taking the row out of hit testing for the length of the drag hands every
+ * pixel of it to the overlay; `droppable_controller` adds and removes the
+ * class in onStart/onEnd. Pointer events are inherited, so the row alone
+ * covers the caret, the name and the badges. */
+body.dragging-content .file-browser-folder-row {
+  pointer-events: none;
+}

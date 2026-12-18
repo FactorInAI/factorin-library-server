@@ -1,0 +1,75 @@
+# The words the engine's JavaScript writes into a page, read through factorin_library/i18n (rendered as JSON by factorin_library/_head).
+en:
+  factorin_library:
+    js:
+      # clipboard_controller.js: the label while a copy is confirmed.
+      clipboard:
+        copied: "Copied"
+      # content_item_search_controller.js: a search with no results, by the kind searched.
+      content_item_search:
+        no_results:
+          home: "No homes found"
+          prompt: "No prompts found"
+          skill: "No skills found"
+          other: "No %{type}s found"
+      # dictation_controller.js: the status beside the dictation button.
+      dictation:
+        downloading: "Downloading speech recognition…"
+        listening: "Listening…"
+      # directory_selector_controller.js
+      directory_selector:
+        special_characters: "No special characters allowed."
+      # file_drop_controller.js: what the drop zone says it holds.
+      file_drop:
+        files:
+          one: "%{count} file"
+          other: "%{count} files"
+        folders:
+          one: "%{count} folder"
+          other: "%{count} folders"
+        files_in: "%{files} in %{where}"
+        files_in_with_loose: "%{files} in %{where}, %{loose} loose"
+        file_with_size: "%{name} · %{size}"
+        size: "%{value} %{unit}"
+        units:
+          bytes: "Bytes"
+          kb: "KB"
+          mb: "MB"
+          gb: "GB"
+      # filename_validator_controller.js: a skill file's name, as it is typed.
+      filename_validator:
+        too_long: "File name must be 64 characters or fewer."
+        special_characters: "No spaces or special characters allowed."
+        start: "Must start with a letter or number."
+        consecutive_dots: "Consecutive dots are not allowed."
+        consecutive_hyphens: "Consecutive hyphens are not allowed."
+        extension: "Must include a file extension (e.g. .yml, .py, .md)."
+      # listbox_controller.js: a required listbox left empty.
+      listbox:
+        required: "Choose an option."
+      # resource_viewer_controller.js: the resource viewer's loading and diff states.
+      resource_viewer:
+        loading: "Loading..."
+        loading_diff: "Loading diff..."
+        no_diff: "No diff available."
+        diff_failed: "Failed to load diff: %{message}"
+      # title_validator_controller.js
+      title_validator:
+        forbidden_characters: "May not contain '/', '\\', or ':'"
+      # unsaved_text_controller.js: the indicator beside a form kept in the browser.
+      unsaved_text:
+        draft_saved: "Draft saved"
+        draft_restored: "Draft restored"
+      # upload_progress_controller.js: an upload's status and its errors.
+      upload_progress:
+        no_files: "Choose at least one file, or drop one on the zone above."
+        too_large: "%{names} exceeds the %{size} MB file size limit."
+        preparing: "Preparing…"
+        prepare_failed: "Failed to prepare upload."
+        progress: "%{done} / %{total} files — %{percent}%"
+        storage_failed: "S3 upload failed (%{status}) for \"%{name}\""
+        network_error: "Network error uploading \"%{name}\""
+        saving: "Saving…"
+        failed: "Upload failed. Please try again."
+        failed_network: "Upload failed due to a network error."
+        canceled: "Upload canceled."

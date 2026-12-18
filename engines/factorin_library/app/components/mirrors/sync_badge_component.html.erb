@@ -1,0 +1,7 @@
+<%= render Ui::StatusBadgeComponent.new(tone: :info, size: :sm, label: label) %>
+<% if refresh? %>
+  <span data-controller="navigate-to"
+        data-navigate-to-delay-value="<%= Mirrors::SyncBadgeComponent::POLL_MS %>"
+        data-navigate-to-url-value="<%= refresh_url %>"
+        <% if refresh_frame.present? %> data-navigate-to-frame-value="<%= refresh_frame %>"<% end %>></span>
+<% end %>

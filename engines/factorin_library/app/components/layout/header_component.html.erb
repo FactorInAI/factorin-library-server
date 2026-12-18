@@ -1,0 +1,78 @@
+<%# z-30: the file browser's rows sit at z-10, and a menu that hangs from the
+    header has to be painted over the page beneath it. %>
+<header class="sticky top-0 z-30 w-full flex-none">
+  <div class="relative flex items-center justify-between gap-2 xl:gap-4 px-6 h-16 bg-card border-b border-border">
+    <div class="shrink-0 me-3 flex items-center">
+      <%= link_to helpers.main_app.root_path, class: "block size-8", title: FactorinLibrary::Brand::NAME do %>
+        <%= mark || image_tag("factorin_library/mark.svg", alt: "", class: "size-8 dark:invert") %>
+        <span class="sr-only"><%= FactorinLibrary::Brand::NAME %></span>
+      <% end %>
+    </div>
+
+    <%# Below md the name is centered on the viewport rather than on the space
+        between the mark and the menu, which are different widths. %>
+    <div class="flex flex-1 items-center justify-center lg:justify-start max-md:absolute max-md:left-1/2 max-md:-translate-x-1/2 max-md:max-w-[55vw]">
+      <% if library %>
+        <%# Newsreader's glyphs sit high in their box beside Inter, so the name
+            is set down by 0.15em to center optically in the row. %>
+        <div class="translate-y-[0.15em] flex items-center gap-2 min-w-0">
+          <%= library_menu %>
+          <% if library_page %>
+            <%= link_to library.name, library_page, class: "font-serif text-headline-md font-medium whitespace-nowrap truncate no-underline hover:underline", data: {turbo: false} %>
+          <% else %>
+            <span class="font-serif text-headline-md font-medium whitespace-nowrap truncate"><%= library.name %></span>
+          <% end %>
+        </div>
+        <% if all_nav_items.any? %>
+          <nav class="hidden md:flex items-center gap-1 ms-4" aria-label="<%= t("factorin_library.header.library_nav") %>" data-library-nav>
+            <% all_nav_items.each do |item| %>
+              <%= render item %>
+            <% end %>
+          </nav>
+        <% end %>
+      <% end %>
+    </div>
+
+    <div class="flex items-center gap-1.5 shrink-0 ms-auto relative z-10">
+      <%= actions %>
+      <%# The source of the code drawing this page, at its commit (AGPL
+          section 13): #source_link. %>
+      <% if source_link %>
+        <%= link_to t("factorin_library.header.source"), source_link,
+              class: Layout::NavItemComponent::CLASSES,
+              title: t("factorin_library.header.source_title"), target: "_blank", rel: "noopener", data: {source_link: true} %>
+      <% end %>
+      <%= render Ui::ThemeToggleComponent.new %>
+      <% if signed_in? %>
+        <div class="relative" data-controller="popover">
+          <button type="button"
+                  class="bg-transparent inline-flex items-center select-none cursor-pointer hover:bg-muted rounded-sm px-2 py-1.5"
+                  aria-label="<%= t("factorin_library.header.session_menu") %>"
+                  aria-haspopup="menu"
+                  aria-expanded="false"
+                  data-popover-target="trigger"
+                  data-action="popover#toggle">
+            <% if avatar_url %>
+              <%= image_tag avatar_url, alt: "", class: "size-6 rounded-full shrink-0 object-cover" %>
+            <% else %>
+              <span class="size-6 rounded-full shrink-0 inline-flex items-center justify-center bg-muted text-label-sm font-medium text-muted-foreground" aria-hidden="true"><%= user_initial %></span>
+            <% end %>
+          </button>
+          <div data-popover-target="content"
+               data-session-menu
+               class="hidden absolute right-0 top-full mt-1 w-72 max-w-[85vw] bg-background border border-border rounded-md shadow-floating overflow-hidden">
+            <p class="px-6 pt-3 pb-2 text-label-md font-medium text-muted-foreground truncate border-b border-border"><%= user_label %></p>
+            <% session_menu_items.each do |item| %>
+              <%= item %>
+            <% end %>
+            <%= button_to t("factorin_library.header.sign_out"), helpers.main_app.session_path, method: :delete,
+                  form_class: "border-t border-border py-2",
+                  class: "w-full text-left px-6 py-1.5 text-body-md text-foreground bg-transparent cursor-pointer hover:bg-card" %>
+          </div>
+        </div>
+      <% else %>
+        <%= link_to t("factorin_library.header.log_in"), helpers.main_app.login_path(return_to: request.path), class: "btn btn-secondary btn-sm" %>
+      <% end %>
+    </div>
+  </div>
+</header>

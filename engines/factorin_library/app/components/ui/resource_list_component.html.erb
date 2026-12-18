@@ -1,0 +1,49 @@
+<%# The toolbar, the search and the empty sentence are Ui::IndexComponent's;
+    this draws the rows. %>
+<%= render Ui::IndexComponent.new(search: (filter_placeholder if filterable), empty: empty_message) do |index| %>
+  <% if action? %>
+    <% index.with_action do %><%= action %><% end %>
+  <% end %>
+  <% items.each do |item| %>
+    <% index.with_row(filter_text: filter_text_for(item)) do %>
+      <%= render Ui::IndexRowComponent.new do %>
+        <%= link_to item[:path], class: "block no-underline", data: { turbo: "false" } do %>
+          <%# One line, no wrapping: the title is the only thing allowed to
+              give (`min-w-0` lets it shrink below its text and `truncate`
+              ellipsizes it), so the badges and the timestamp stay beside
+              it however long the name runs.
+
+              Two flex rows, because two alignments are wanted. The outer
+              row centers the emblem against the text as a whole. Inside,
+              the title and the timestamp — text at two sizes — opt into
+              sharing a baseline (`self-baseline`) while the badges keep
+              the centering a box wants beside a line of text. Put the
+              title on the outer row instead and baseline alignment would
+              pin it to the top of the row, high beside a 30px emblem. %>
+          <div class="flex items-center gap-x-2">
+            <% if item[:emblem].present? %>
+              <span class="flex shrink-0 items-center"><%= render item[:emblem] %></span>
+            <% end %>
+            <div class="flex min-w-0 items-center gap-x-2">
+            <span class="self-baseline min-w-0 font-medium text-foreground truncate">
+              <%= item[:title] %>
+            </span>
+            <% if item[:read_only] %>
+              <%= render Ui::StatusBadgeComponent.new(status: :read_only, size: :xs) %>
+            <% end %>
+            <% badges_for(item).each do |badge| %>
+              <%= render badge %>
+            <% end %>
+            <% if item[:updated_at].present? %>
+              <span class="self-baseline shrink-0 text-body-sm text-disabled-foreground whitespace-nowrap"><%= t("factorin_library.ui.resource_list.timestamp", label: item[:timestamp_label] || t("factorin_library.ui.resource_list.updated"), time: time_ago_in_words(item[:updated_at])) %></span>
+            <% end %>
+            </div>
+          </div>
+          <% if item[:description].present? %>
+            <p class="text-muted-foreground truncate"><%= item[:description] %></p>
+          <% end %>
+        <% end %>
+      <% end %>
+    <% end %>
+  <% end %>
+<% end %>

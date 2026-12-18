@@ -1,0 +1,104 @@
+/* Toasts: the #toasts popover region the flash partial renders, and each
+   Ui::ToastComponent inside it (an icon and title, an optional description
+   and action, and a dismiss button). The toasts controller shows the region
+   as a manual popover so it sits in the top layer above modal dialogs, and
+   fades a dismissed toast out with utilities, so there is no exit animation
+   here. */
+
+.toast {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  max-width: 384px;
+  padding: 16px;
+  background-color: var(--color-card);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-floating);
+}
+
+/* Line the text up under the title: a 20px icon plus the 8px gap. */
+.toast section:has(> header > svg) p,
+.toast section:has(> header > svg) .toast-action {
+  margin-left: 28px;
+}
+
+.toast .toast-action {
+  margin-top: 12px;
+}
+
+.toast section header {
+  display: flex;
+  align-items: center;
+  flex-grow: 1;
+  gap: 8px;
+
+  /* A label, not a heading: the sans family undoes the bare h2 serif. */
+  & h2 {
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    font-size: var(--text-label-md);
+    font-weight: var(--font-weight-medium);
+    line-height: var(--text-label-md--line-height);
+  }
+}
+
+.toast p {
+  color: var(--color-foreground);
+  font-size: var(--text-body-md);
+  line-height: var(--text-body-md--line-height);
+}
+
+/* This reaches every div in the toast, the action row included, which is
+   what lays the action out as a row. */
+.toast div {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+
+  & a {
+    font-size: var(--text-label-md);
+    font-weight: var(--font-weight-medium);
+    line-height: var(--text-label-md--line-height);
+  }
+
+  & button svg path {
+    fill: var(--color-muted-foreground);
+  }
+
+  & button:hover svg path {
+    fill: var(--color-foreground);
+  }
+}
+
+#toasts {
+  /* Clear the popover's UA box. */
+  inset: unset;
+  margin: 0;
+  border: none;
+  padding: 0;
+  background: transparent;
+  overflow: visible;
+
+  position: fixed;
+  top: 48px;
+  right: 16px;
+  z-index: 30;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: flex-end;
+  width: 100%;
+  max-width: 384px;
+
+  & > * + * {
+    margin-top: 16px;
+  }
+}
+
+/* Centered on a phone. */
+@media (max-width: 640px) {
+  #toasts {
+    left: 50%;
+    transform: translateX(-50%);
+  }
+}
