@@ -1,0 +1,40 @@
+# The contributor license agreement (CLA.md): a pull request's author signs it
+# once, by comment, and the signature is kept on the cla-signatures branch
+# against their GitHub account. Comment "recheck" to check again.
+name: CLA
+
+on:
+  issue_comment:
+    types: [created]
+  pull_request_target:
+    types: [opened, closed, synchronize]
+
+permissions:
+  actions: write
+  contents: write
+  pull-requests: write
+  statuses: write
+
+jobs:
+  cla:
+    runs-on: ubuntu-latest
+    if: >-
+      github.event_name == 'pull_request_target' ||
+      github.event.comment.body == 'recheck' ||
+      github.event.comment.body == 'I have read the CLA and I agree to it. Where my employer or a client owns what I contribute, I am authorized to agree for it.'
+    steps:
+      - uses: contributor-assistant/github-action@v2.6.1
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          path-to-document: https://github.com/FactorInAI/factorin-library-server/blob/main/CLA.md
+          path-to-signatures: signatures/cla.json
+          branch: cla-signatures
+          allowlist: dependabot[bot],github-actions[bot]
+          custom-pr-sign-comment: I have read the CLA and I agree to it. Where my employer or a client owns what I contribute, I am authorized to agree for it.
+          custom-notsigned-prcomment: >-
+            Thank you for your pull request. Before it can be merged, please agree to our
+            [contributor license agreement](https://github.com/FactorInAI/factorin-library-server/blob/main/CLA.md)
+            by commenting with the sentence below. If your employer or a client owns what you contribute,
+            agree only if you are authorized to agree for them; if you are not, write to support@factorin.com first.
+          custom-allsigned-prcomment: Every author of this pull request has agreed to the contributor license agreement.
