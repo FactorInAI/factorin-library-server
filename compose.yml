@@ -1,0 +1,56 @@
+# The FactorIn library server and its PostgreSQL database, to try on your own
+# machine:
+#
+#   docker compose up
+#
+# then open http://localhost:3000. This serves plain HTTP (DISABLE_SSL), which
+# is right on your own machine and wrong anywhere else: for a server others
+# reach, see "Running in production" in library-server/README.md.
+#
+# It runs the published image; `docker compose up --build` builds one from
+# this checkout instead. Settings are read from a .env file beside this one
+# (.env.example lists them); the defaults below need none.
+services:
+  web:
+    image: ghcr.io/factorinai/factorin-library-server:${FACTORIN_VERSION:-latest}
+    build:
+      context: .
+      dockerfile: library-server/Dockerfile
+    ports:
+      - "${PORT:-3000}:3000"
+    environment:
+      DATABASE_URL: postgres://library:${POSTGRES_PASSWORD:-library}@db:5432/library_server
+      DISABLE_SSL: ${DISABLE_SSL:-true}
+      LIBRARY_SERVER_HOST: ${LIBRARY_SERVER_HOST:-}
+      SECRET_KEY_BASE: ${SECRET_KEY_BASE:-}
+      SMTP_ADDRESS: ${SMTP_ADDRESS:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      FACTORIN_MAIL_FROM: ${FACTORIN_MAIL_FROM:-}
+      GH_TOKEN: ${GH_TOKEN:-}
+    volumes:
+      - storage:/app/library-server/storage
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_USER: library
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-library}
+      POSTGRES_DB: library_server
+    volumes:
+      - postgres:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "library", "-d", "library_server"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+
+volumes:
+  storage:
+  postgres:

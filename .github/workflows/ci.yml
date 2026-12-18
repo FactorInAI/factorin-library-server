@@ -1,0 +1,66 @@
+# The library server's tests, every engine test among them, and its browser
+# test in headless Chrome, for every change to the code.
+name: CI
+
+on:
+  pull_request:
+    paths: &code [library-server/**, engines/**, .ruby-version, .github/workflows/ci.yml]
+  push:
+    branches: [main]
+    paths: *code
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: password
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 1s
+          --health-timeout 5s
+          --health-retries 30
+
+    env:
+      BUNDLE_GEMFILE: ${{ github.workspace }}/library-server/Gemfile
+      RAILS_ENV: test
+      PGHOST: localhost
+      PGUSER: postgres
+      PGPASSWORD: password
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ruby/setup-ruby@v1
+        with:
+          bundler-cache: true
+
+      - name: Prepare the database
+        working-directory: library-server
+        run: bin/rails db:prepare
+
+      - name: Run the tests
+        working-directory: library-server
+        run: bin/rails test
+
+      - name: Sign in, open a note and edit it, in a browser
+        if: ${{ !cancelled() }}
+        working-directory: library-server
+        run: bin/rails test test/system
+
+      - name: Keep screenshots from a failed browser test
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: screenshots
+          path: library-server/tmp/screenshots
+          if-no-files-found: ignore
