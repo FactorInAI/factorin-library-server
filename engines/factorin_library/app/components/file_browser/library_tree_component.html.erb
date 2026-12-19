@@ -1,4 +1,6 @@
-<div class="file-browser-component">
+<%# A column, and the root's node a column in it, so a tree drawn in one
+    takes the height it is given and the root's drop zone fills it. %>
+<div class="file-browser-component flex-1 flex flex-col">
   <%# The library-wide streams carry every node's name, so only a viewer who
       reaches the whole library listens to one (LibraryTreeBroadcaster). A
       narrowed tree (a custom member's) redraws on navigation instead. %>

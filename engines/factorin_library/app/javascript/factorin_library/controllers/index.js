@@ -44,6 +44,7 @@ import TitleValidatorController from "factorin_library/controllers/title_validat
 import ToastController from "factorin_library/controllers/toast_controller"
 import ToastsController from "factorin_library/controllers/toasts_controller"
 import TooltipController from "factorin_library/controllers/tooltip_controller"
+import TreeUploadController from "factorin_library/controllers/tree_upload_controller"
 import UnsavedTextController from "factorin_library/controllers/unsaved_text_controller"
 import UploadProgressController from "factorin_library/controllers/upload_progress_controller"
 
@@ -81,5 +82,6 @@ application.register("title-validator", TitleValidatorController)
 application.register("toast", ToastController)
 application.register("toasts", ToastsController)
 application.register("tooltip", TooltipController)
+application.register("tree-upload", TreeUploadController)
 application.register("unsaved-text", UnsavedTextController)
 application.register("upload-progress", UploadProgressController)

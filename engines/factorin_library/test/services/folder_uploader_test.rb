@@ -219,13 +219,67 @@ class FolderUploaderTest < ActiveSupport::TestCase
     assert_nil item("a.md")
   end
 
-  test "at the library root each top-level directory becomes a root folder, and a loose file is refused" do
-    result = upload([entry("refs/a.md", "x"), entry("loose.md", "y")], folder: nil)
+  # Folders and files dropped together land together: a loose file at the
+  # root is a root file, a note when it is markdown and an attachment else.
+  test "at the library root each top-level directory becomes a root folder, and each loose file a root file" do
+    result = upload([entry("refs/a.md", "x"), entry("loose.md", "y"), entry("photo.png", "\x89PNG")], folder: nil)
 
     refs = @library.folders.find_by!(parent_id: nil, name: "refs")
-    assert_equal ["refs/a.md"], result.created
+    assert_equal ["loose.md", "photo.png", "refs/a.md"], result.created.sort
+    assert_empty result.errors
     assert item("a.md", root: refs)
-    assert_match(/library root/, result.errors["loose.md"])
+    loose = @library.content_items.find_by!(folder_id: nil, name: "loose.md")
+    assert_equal "note", loose.kind
+    assert_equal "y", loose.current_payload["body"].chomp
+    assert_equal "attachment", @library.content_items.find_by!(folder_id: nil, name: "photo.png").kind
+  end
+
+  test "a loose file at the root is updated when it changed, and left alone when it did not" do
+    upload([entry("loose.md", "first")], folder: nil)
+
+    same = upload([entry("loose.md", "first")], folder: nil)
+    assert_empty same.created + same.updated
+
+    changed = upload([entry("loose.md", "second")], folder: nil)
+    assert_equal ["loose.md"], changed.updated
+    assert_equal "second", @library.content_items.find_by!(folder_id: nil, name: "loose.md").current_payload["body"].chomp
+  end
+
+  test "a loose file at the root is refused when a root file of another kind has its name" do
+    upload([entry("thing.md", "x")], folder: nil)
+    @library.content_items.find_by!(name: "thing.md").update_columns(kind: "attachment")
+
+    result = upload([entry("thing.md", "y")], folder: nil)
+
+    assert_match(/another kind/, result.errors["thing.md"])
+  end
+
+  # A file refused part way through its write leaves nothing behind, at the
+  # root and in a folder alike, and the files beside it still land.
+  test "an attachment too large leaves no row behind, at the root or in a folder" do
+    before = FactorinLibrary.config.attachment_max_bytes
+    FactorinLibrary.config.attachment_max_bytes = 10
+    result = upload([entry("big.png", "x" * 20), entry("ok.md", "fine"), entry("refs/big.bin", "y" * 20)], folder: nil)
+
+    assert_match(/exceeds/, result.errors["big.png"])
+    assert_match(/exceeds/, result.errors["refs/big.bin"])
+    assert_not ContentItem.exists?(library: @library, name: "big.png")
+    assert_not ContentItem.exists?(library: @library, name: "big.bin")
+    assert ContentItem.exists?(library: @library, folder_id: nil, name: "ok.md")
+  ensure
+    FactorinLibrary.config.attachment_max_bytes = before
+  end
+
+  # A staged upload's etag is not a content hash, so the stored bytes decide.
+  test "a root attachment whose etag is no hash is left alone when its bytes are the same" do
+    upload([entry("photo.png", "PNGBYTES")], folder: nil)
+    photo = @library.content_items.find_by!(folder_id: nil, name: "photo.png")
+    version = photo.current_version
+    version.update_columns(payload: version.payload.merge("file" => version.payload["file"].merge("etag" => "s3:8")))
+
+    result = upload([entry("photo.png", "PNGBYTES")], folder: nil)
+
+    assert_empty result.created + result.updated
   end
 
   test "at the library root an existing folder of the same name is added to" do

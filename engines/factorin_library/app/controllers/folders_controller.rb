@@ -126,7 +126,14 @@ class FoldersController < FactorinLibrary::ApplicationController
 
     # The folder a directory became, else the destination: every batch of one
     # directory carries its name, so each answers the same whatever it changed.
+    # A folder inside a skill has no page of its own, so it lands on the skill,
+    # or on the root when the skill is not the uploader's to read (a grant on
+    # a folder inside it alone).
     landing = result.folder || destination
+    if landing&.in_skill?
+      skill = landing.enclosing_skill
+      landing = ContentAccess.for(current_user, skill).viewable? ? skill : nil
+    end
     url = landing ?
       LibraryPathBuilder.page_path(landing.path, library: current_library.slug) :
       library_root_path(current_library.slug)

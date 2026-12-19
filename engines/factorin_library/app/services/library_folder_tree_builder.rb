@@ -473,6 +473,9 @@ class LibraryFolderTreeBuilder
           deletes: within.deletes,
           files: within.to_h,
           ref: {kind: "skill_folder", subscope: "skill"}.merge(skill_ref),
+          # The folder itself, which a skill_folder ref does not name: what
+          # files dropped on it are uploaded into.
+          folder_id: child.id,
           children: grandchildren
         }.tap { |node| node[:passage] = true if passage?(child) }
       end

@@ -314,6 +314,25 @@ class FoldersControllerTest < ActionDispatch::IntegrationTest
     assert_equal LibraryPathBuilder.page_path(skill.path, library: @library.slug), response.parsed_body["url"]
   end
 
+  # A folder inside a skill has no page, so an upload into one lands on the
+  # skill; for a member granted that folder alone, on the root.
+  test "an upload into a skill's folder lands on the skill, or the root when the skill is not readable" do
+    skill = create_skill!(library: @library, name: "triage", user: @user)
+    refs = create_folder!(library: @library, parent: skill, name: "refs")
+    params = {folder_id: refs.id, last_batch: "1", files: {"0" => {path: "a.md", file: upload_file("a.md", "# A")}}}
+
+    post library_upload_folder_url(@library.slug), params: params, headers: {"Accept" => "application/json"}
+    assert_equal LibraryPathBuilder.page_path(skill.path, library: @library.slug), response.parsed_body["url"]
+
+    guest = create_user!("refs-only")
+    grant!(guest, refs, role: "editor")
+    sign_in guest
+    params[:files]["0"] = {path: "b.md", file: upload_file("b.md", "# B")}
+    post library_upload_folder_url(@library.slug), params: params, headers: {"Accept" => "application/json"}
+    assert_equal 1, response.parsed_body["created"]
+    assert_equal library_root_path(@library.slug), response.parsed_body["url"]
+  end
+
   test "upload refuses a path that steps outside the folder as a row error and lands the rest" do
     post library_upload_folder_url(@library.slug), params: {
       folder_id: @tasks.id,

@@ -12,8 +12,15 @@ import { writeSetting } from "factorin_library/storage"
 //   - Body: this.payloadValue (the destination, JSON-encoded by Stimulus)
 //   - Accept filter: the dragged item's data-content-item-type must be in acceptValue
 //
-// onAdd guards on (event.to === this.element) so a drop on a nested folder
-// never bubbles to its ancestor's SortableJS instance.
+// WHERE A ROW LANDS IS WHAT IS GREEN.
+//
+// The green outline follows the pointer: the innermost lit zone under it.
+// SortableJS keeps its own idea of which list the row is in, and the two part
+// ways — it can hold the row in a folder the pointer has left, so a row taken
+// out of its folder and brought back could land in the folder around it. So
+// the list a drop lands in is read off the outline when the drag ends, not
+// off SortableJS: the row's own folder puts it back where it was, and so does
+// letting go where nothing is green.
 //
 // Values:
 //   kind     [String] — "directory", which names the dragged item's URL
@@ -69,8 +76,10 @@ function pictureOf(row) {
   return picture
 }
 
-// Every drop zone this drag may land on: one that takes the dragged type, is
-// not the list the row came from, and is not inside the row itself.
+// Every drop zone this drag may land on: one that takes the dragged type and
+// is not inside the row itself. The list the row came from is one: it is
+// where the row is left when the person changes their mind, and a drop there
+// moves nothing (onAdd never fires for the list a row started in).
 //
 // That last one is the folder you are holding. Its own children area is a drop
 // zone like any other, so it would light up blue the moment it left the
@@ -78,9 +87,9 @@ function pictureOf(row) {
 // as somewhere to put itself, along with every folder inside it. The server
 // refuses that move (Folder#parent_is_not_self_or_descendant), so the tree
 // would be advertising a refusal.
-function zonesFor(item, from, type) {
+function zonesFor(item, type) {
   return [...document.querySelectorAll('[data-controller~="droppable"]')].filter(zone => {
-    if (zone === from || item.contains(zone)) return false
+    if (item.contains(zone)) return false
     return (zone.dataset.droppableAcceptValue || "").split(" ").includes(type)
   })
 }
@@ -136,20 +145,17 @@ export default class extends Controller {
       onStart: (evt) => {
         document.body.classList.add(DRAGGING_CLASS)
 
-        // Hover detection over folder rows: SortableJS suppresses dragover
-        // propagation inside its own containers, so we listen on document for the
-        // areas it doesn't cover (the folder's row sitting above its children area).
-        //
-        // ONE ZONE AT A TIME, AND THE INNERMOST. Folder zones nest, so a point
-        // inside a folder is inside every folder above it too — testing each
-        // zone's rectangle on its own would turn a whole column of ancestors green
-        // at once, each of them saying "let go and it lands here". The element
-        // actually under the pointer answers the same question once.
-        this.boundCheckHover = (e) => {
-          const under = document.elementFromPoint(e.clientX, e.clientY)
-          this.hover(under?.closest(".drop-target-active"))
-        }
-        document.addEventListener("dragover", this.boundCheckHover)
+        // The outline follows the pointer (#hoverAt), from every move a drag
+        // makes, wherever it is.
+        this.boundCheckHover = (e) => this.hoverAt(e.clientX, e.clientY)
+        this.dropHighlight = null
+        // Captured, because SortableJS stops dragover inside its own lists,
+        // and a pointer coming back to the row's own folder moves no row, so
+        // onMove alone would leave the outline green where it last moved one.
+        // pointermove is the same for SortableJS's fallback, which drags
+        // without dragover.
+        document.addEventListener("dragover", this.boundCheckHover, true)
+        document.addEventListener("pointermove", this.boundCheckHover, true)
 
         // A SECOND WAY TO HEAR THAT THE DRAG IS OVER.
         //
@@ -174,27 +180,24 @@ export default class extends Controller {
         }
 
         // Light up every droppable this drag could land on.
-        for (const zone of zonesFor(evt.item, evt.from, this.currentDragType)) {
+        for (const zone of zonesFor(evt.item, this.currentDragType)) {
           highlightFor(zone)?.classList.add("drop-target-active")
         }
       },
 
-      onEnd: () => this.endDrag(),
-
-      // Hover state inside the children-area container (where document dragover
-      // is suppressed by SortableJS). Always returns -1 to suppress the insertion
-      // cursor; we never reorder, only transfer.
-      onMove: (evt) => {
-        this.hover(highlightFor(evt.to))
-        return -1
+      onEnd: (evt) => {
+        this.land(evt)
+        this.endDrag()
       },
 
-      onAdd: (event) => {
-        // Guard: only the immediate target acts. With nested virtual directories
-        // both this instance and an ancestor's instance might receive onAdd; the
-        // ancestor's evt.to is its own element, so this check rejects bubbled drops.
-        if (event.to !== this.element) return
-        this.handleDrop(event)
+      // Hover state inside the children-area container (where document dragover
+      // is suppressed by SortableJS), from the pointer as everywhere else.
+      // Always returns -1 to suppress the insertion cursor; we never reorder,
+      // only transfer.
+      onMove: (evt, originalEvent) => {
+        const e = originalEvent || evt.originalEvent
+        if (e?.clientX !== undefined) this.hoverAt(e.clientX, e.clientY)
+        return -1
       },
 
       // Drops within the same list shouldn't reorder.
@@ -202,6 +205,25 @@ export default class extends Controller {
         event.item.remove()
       }
     })
+  }
+
+  // The drag is over: the row goes to the zone the green outline was on
+  // (see the top of this file), handled by that zone's own controller, or
+  // back where it came from.
+  land(event) {
+    if (!event.item) return
+    const highlight = this.dropHighlight
+    this.dropHighlight = null
+    const zone = highlight?.querySelector(':scope > [data-controller~="droppable"]')
+    const target = zone && zone !== event.from
+      ? this.application.getControllerForElementAndIdentifier(zone, "droppable")
+      : null
+    if (!target || !target.accepts(event.item.dataset.contentItemType)) {
+      if (event.item.parentElement !== event.from) this.restoreDragged(event)
+      return
+    }
+    if (event.item.parentElement !== zone) zone.appendChild(event.item)
+    target.handleDrop(event)
   }
 
   // A drop is a request that can be refused — a move into a git mirror is,
@@ -315,6 +337,15 @@ export default class extends Controller {
   // than against the active set: onMove marks whatever it is over, which is not
   // always a zone that accepted this drag, and a hover on an element nothing
   // clears is the row that stays lit through every later drag.
+  // The innermost lit zone under the pointer is the one that turns green.
+  // Folder zones nest, so testing each zone's rectangle would light a whole
+  // column of ancestors; the element under the pointer answers once.
+  hoverAt(x, y) {
+    const under = document.elementFromPoint(x, y)
+    this.dropHighlight = under?.closest(".drop-target-active") || null
+    this.hover(this.dropHighlight)
+  }
+
   hover(zone) {
     for (const el of document.querySelectorAll(".drop-target-hover")) {
       if (el !== zone) el.classList.remove("drop-target-hover")
@@ -331,7 +362,8 @@ export default class extends Controller {
   // whichever arrives first is the one that does the work.
   endDrag() {
     if (this.boundCheckHover) {
-      document.removeEventListener("dragover", this.boundCheckHover)
+      document.removeEventListener("dragover", this.boundCheckHover, true)
+      document.removeEventListener("pointermove", this.boundCheckHover, true)
       this.boundCheckHover = null
     }
     if (this.boundEndDrag) {

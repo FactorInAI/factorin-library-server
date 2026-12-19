@@ -17,10 +17,11 @@
     Extras a tree adds travel in the node: row_classes on this element,
     badges after the kind's, and trailing after those (NodeComponent). %>
 <div
-  class="relative <%= folder? ? 'file-browser-folder' : 'file-browser-file' %> <%= row_classes %> <%= is_root? ? '' : 'ms-[15px] border-s border-s-border' %>"
+  class="relative <%= folder? ? 'file-browser-folder' : 'file-browser-file' %> <%= row_classes %> <%= is_root? ? 'flex-1 flex flex-col' : 'ms-[15px] border-s border-s-border' %>"
   <% if node_dom_id.present? %>id="<%= node_dom_id %>"<% end %>
   <% if node[:item_path].present? %>data-item-path="<%= node[:item_path] %>"<% end %>
   <% if folder? %> data-folder-key="<%= folder_key %>"<% end %>
+  <% if folder? && !node[:upload_into].nil? %> data-upload-folder-id="<%= node[:upload_into] %>"<% end %>
   <% if draggable? %>
     data-draggable="true"
     data-content-item-id="<%= draggable_data[:content_item_id] %>"
@@ -31,7 +32,7 @@
     data-action="contextmenu->context-menu#showMenu"
     data-context-menu-items-value='<%= context_menu_data.to_json %>'<% end %>>
   <% if folder? %>
-    <div class="[details:not([open])~*_&]:hidden <%= draggable? ? 'drag-handle' : '' %>">
+    <div class="[details:not([open])~*_&]:hidden <%= draggable? ? 'drag-handle' : '' %> <%= 'flex-1 flex flex-col' if is_root? %>">
       <%# Folder node: the row, then the <details> that holds whether the folder
           is open, then its children.
 
@@ -116,7 +117,7 @@
           directly in it (file_refusals), which their own rows do not say. %>
       <% if has_children? || droppable_data %>
         <div
-          class="cursor-pointer [details[open]~&]:-mt-6 [details[open]~&]:pt-6 [details:not([open])~&]:absolute [details:not([open])~&]:inset-0"
+          class="cursor-pointer [details[open]~&]:-mt-6 [details[open]~&]:pt-6 [details:not([open])~&]:absolute [details:not([open])~&]:inset-0 <%= 'flex-1' if is_root? %>"
           <% if file_refusals.any? %>data-file-refusals="<%= file_refusals.to_json %>"<% end %>
           <% if children_area_controllers.present? %><% if initially_visible %>data-controller="<%= children_area_controllers %>"<% else %>data-deferred-controller="<%= children_area_controllers %>"<% end %><% end %>
           <% unless is_root? %>

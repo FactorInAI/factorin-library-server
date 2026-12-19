@@ -32,7 +32,18 @@ class FileBrowser::ShellComponentTest < ViewComponent::TestCase
     render_inline(FileBrowser::ShellComponent.new(library: @library))
 
     assert_selector "turbo-frame#file_browser_nav", count: 1
-    assert_selector "[data-controller='sidebar-nav']", count: 1
+    assert_selector "[data-controller~='sidebar-nav']", count: 1
+  end
+
+  # The library's tree takes files and folders dropped from the desktop, and
+  # sends them to the folder upload; a host's own tree does not.
+  test "the library's tree takes a drop from the desktop, and a host's tree does not" do
+    render_inline(FileBrowser::ShellComponent.new(library: @library))
+    assert_selector "[data-controller~='tree-upload'][data-tree-upload-url-value='#{routes.library_upload_folder_path(@library.slug)}']"
+    assert_selector "[data-tree-upload-target='status'][hidden]", visible: :all
+
+    render_inline(FileBrowser::ShellComponent.new(library: @library)) { |shell| shell.with_tree { "host tree" } }
+    assert_no_selector "[data-controller~='tree-upload']"
   end
 
   test "a host's own tree takes the library's place" do

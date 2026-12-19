@@ -63,7 +63,9 @@ class ContentTreeMaterializer
     incoming.each do |path, bytes|
       item = existing.delete(path)
       next if item.nil? && tombstoned?(path)
-      write!(path, bytes, item)
+      # A savepoint per file, so one refused part way through its write (an
+      # attachment too large) leaves nothing behind while the others land.
+      ActiveRecord::Base.transaction(requires_new: true) { write!(path, bytes, item) }
     rescue ActiveRecord::RecordInvalid, ArgumentError, AttachmentManager::TooLargeError => e
       @result.errors[path] = e.message
       set_aside!(path, item) if item

@@ -73,3 +73,8 @@ en:
         failed: "Upload failed. Please try again."
         failed_network: "Upload failed due to a network error."
         canceled: "Upload canceled."
+        refused: "%{path}: %{message}"
+        more: "And %{count} more."
+      # tree_upload_controller.js: a drop on a folder of the sidebar's tree that takes no files (a mirror).
+      tree_upload:
+        refused: "Files can't be added here."

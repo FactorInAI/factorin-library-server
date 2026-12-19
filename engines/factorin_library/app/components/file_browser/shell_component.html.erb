@@ -6,13 +6,17 @@
     <% sidebar.with_body do %>
       <%# sidebar-nav marks the row of the page on screen and opens its
           folders, and goes wherever the tree goes (the phone's drawer
-          included). min-h-full, so a right-click on the empty space below the
-          tree is the library root's too. %>
-      <div class="flex-1 min-h-full" data-controller="sidebar-nav">
+          included). min-h-full, and a column every level down to the root's
+          drop zone, so the empty space below the tree is the library root's
+          too: a right-click there, a row moved there and files dropped there
+          (tree-upload, which takes them from the desktop). %>
+      <%= tag.div class: "flex-1 min-h-full flex flex-col",
+            data: {controller: ["sidebar-nav", ("tree-upload" if library && !tree?)].compact.join(" "),
+                   tree_upload_url_value: (helpers.library_upload_folder_path(library.slug) if library && !tree?)} do %>
         <% if tree? %>
           <%= tree %>
         <% elsif library %>
-          <%= turbo_frame_tag "file_browser_nav", src: helpers.library_sidebar_nav_path(library.slug) do %>
+          <%= turbo_frame_tag "file_browser_nav", src: helpers.library_sidebar_nav_path(library.slug), class: "flex-1 flex flex-col" do %>
             <%# What the sidebar shows while the tree loads. %>
             <div class="animate-pulse p-3 space-y-2">
               <div class="h-4 bg-muted rounded-sm w-1/4"></div>
@@ -24,7 +28,11 @@
             </div>
           <% end %>
         <% end %>
-      </div>
+        <% if library && !tree? %>
+          <p data-tree-upload-target="status" role="status" hidden
+             class="sticky bottom-0 m-2 rounded-md border border-border bg-background px-3 py-2 text-body-sm shadow-floating"></p>
+        <% end %>
+      <% end %>
     <% end %>
   <% end %>
 

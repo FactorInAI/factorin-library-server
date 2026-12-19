@@ -1,5 +1,6 @@
 import { Controller } from "@hotwired/stimulus"
 import { t } from "factorin_library/i18n"
+import { entriesOf, walkEntries } from "factorin_library/folder_upload"
 
 // Dragging a file in from the desktop and dropping it on something.
 //
@@ -99,10 +100,9 @@ export default class extends Controller {
     event.preventDefault()
     this.reset()
 
-    const items = Array.from(event.dataTransfer.items || [])
-    const entries = items.map(item => item.webkitGetAsEntry?.()).filter(Boolean)
+    const entries = entriesOf(event.dataTransfer)
     if (this.hasDirectoryTarget && entries.some(e => e.isDirectory)) {
-      this.walk(entries).then(pairs => this.holdEntries(pairs))
+      walkEntries(entries).then(pairs => this.holdEntries(pairs))
       return
     }
 
@@ -174,30 +174,6 @@ export default class extends Controller {
     return loose === 0
       ? t("file_drop.files_in", { files: count, where })
       : t("file_drop.files_in_with_loose", { files: count, where, loose })
-  }
-
-  // Every file under the dropped entries as {file, path}, path relative to
-  // the drop. readEntries is batched by the browser and hands back at most a
-  // hundred at a time — it has to be looped until it returns nothing, or a
-  // large directory is silently truncated.
-  async walk(entries, prefix = "") {
-    const pairs = []
-    for (const entry of entries) {
-      if (entry.isFile) {
-        const file = await new Promise((resolve, reject) => entry.file(resolve, reject))
-        pairs.push({file, path: `${prefix}${entry.name}`})
-      } else if (entry.isDirectory) {
-        const reader = entry.createReader()
-        const children = []
-        for (;;) {
-          const batch = await new Promise((resolve, reject) => reader.readEntries(resolve, reject))
-          if (batch.length === 0) break
-          children.push(...batch)
-        }
-        pairs.push(...await this.walk(children, `${prefix}${entry.name}/`))
-      }
-    }
-    return pairs
   }
 
   reset() {

@@ -178,6 +178,7 @@ module FileBrowser
         mirror_root: node[:mirror_root],
         mirror_written_back: node[:mirror_written_back],
         file_refusals: file_refusals_for(node),
+        upload_into: upload_into_for(node),
         badges: node[:badges],
         # A passage has no page for this viewer: its name is the whole of it.
         path: (folder_path_for(node) unless node[:passage]),
@@ -309,6 +310,23 @@ module FileBrowser
     # folder. A skill's subtree holds files of its own instead.
     def content_home?(node)
       %w[library folder].include?(node.dig(:ref, :kind))
+    end
+
+    # The folder files dropped on this one from the desktop are uploaded
+    # into ("" for the root), or nil where nothing may be added: a closed
+    # library, a passage, a mirror. Every folder that takes files has one,
+    # a skill's included, which takes no row moved in (#content_home?).
+    def upload_into_for(node)
+      return nil if tree_read_only? || node[:passage]
+      return nil unless node.key?(:accepts_children) ? node[:accepts_children] : !node[:read_only]
+
+      ref = node[:ref] || {}
+      case ref[:kind]
+      when "library" then ""
+      when "folder" then ref[:folder_id].to_s
+      when "skill" then ref[:skill_id].to_s
+      when "skill_folder" then node[:folder_id].to_s
+      end
     end
 
     # The "new X in this folder" link: one route, parameterized by the kind and

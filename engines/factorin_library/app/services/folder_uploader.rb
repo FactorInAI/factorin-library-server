@@ -29,10 +29,11 @@ require "tmpdir"
 #
 # `folder: nil` is the library root, which has no Folder row: each top-level
 # directory of the upload becomes (or is found as) a root folder and is
-# materialized on its own, and a loose file at the top is refused, since the
-# materializer writes into a folder and there is none. A directory picker never
-# produces one — every path it hands over starts with the picked directory's
-# name. Everything under a mirror belongs to the repository, and that is
+# materialized on its own, and each loose file at the top becomes a root file,
+# a note when it is markdown and an attachment otherwise, so folders and files
+# dropped together land together. A root file already there of the same kind
+# is updated when its bytes differ, as the materializer updates one inside a
+# folder. Everything under a mirror belongs to the repository, and that is
 # refused before anything is written.
 class FolderUploader
   class Error < StandardError; end
@@ -328,12 +329,15 @@ class FolderUploader
 
   # One root folder per top-level directory; the materializer takes it from
   # there. A folder at the root that already has the name is the one used, so
-  # uploading `refs/` twice adds to `refs` rather than making a second one.
+  # uploading `refs/` twice adds to `refs` rather than making a second one. A
+  # loose file is a root file (add_root_file!).
   def materialize_at_root!(tmpdir, result)
     Dir.children(tmpdir).sort.each do |name|
+      next if ContentTreeMaterializer.os_noise?(name)
+
       full = File.join(tmpdir, name)
       unless File.directory?(full)
-        refuse(name, "is a file at the library root; choose a destination folder for loose files")
+        add_root_file!(name, full, result)
         next
       end
 
@@ -351,6 +355,58 @@ class FolderUploader
     rescue ActiveRecord::RecordInvalid => e
       refuse(name, e.message)
     end
+  end
+
+  # A loose file at the root, written through its kind's manager: created, or
+  # updated when a root file of the same kind has the name and other bytes.
+  # Each in a savepoint of its own, so a file refused part way through its
+  # write (one too large) leaves nothing behind while the others land.
+  def add_root_file!(name, full, result)
+    ActiveRecord::Base.transaction(requires_new: true) { write_root_file!(name, full, result) }
+  rescue ActiveRecord::RecordInvalid, ArgumentError, AttachmentManager::TooLargeError => e
+    refuse(name, e.message)
+  end
+
+  def write_root_file!(name, full, result)
+    bytes = File.binread(full)
+    markdown = ContentItem.markdown_name?(name)
+    body = markdown ? (TextBytes.decode(bytes) or return refuse(name, "is not UTF-8 text")) : nil
+    existing = @library.content_items.active.where(folder_id: nil).find_by("lower(name) = ?", name.downcase)
+
+    if existing.nil?
+      if markdown
+        NoteManager.create!(library: @library, name: name, user: @user, body: body, source: "upload", broadcast: false)
+      else
+        AttachmentManager.create!(library: @library, name: name, user: @user,
+          io: StringIO.new(bytes), byte_size: bytes.bytesize, source: "upload", broadcast: false)
+      end
+      result.created << name
+    elsif (existing.kind == "attachment") == markdown
+      refuse(name, "is already at the library root as another kind of file")
+    elsif !unchanged?(existing, markdown ? body : bytes)
+      args = markdown ? {body: body, user_frontmatter: {}} : {io: StringIO.new(bytes), byte_size: bytes.bytesize}
+      ContentItem.kind_class(existing.kind, :manager_class)
+        .update!(item_id: existing.id, user: @user, source: "upload", broadcast: false, **args)
+      result.updated << name
+    end
+  end
+
+  # Whether a root file already holds these bytes: a note as a save would
+  # store them, an attachment by its size, then its content hash where the
+  # etag is one, else its stored bytes (a staged upload's etag is not a hash).
+  def unchanged?(item, content)
+    payload = item.current_payload
+    return ContentBytes.render(kind: item.kind, payload: payload) == "#{content.rstrip}\n" unless item.kind == "attachment"
+
+    file = payload["file"] || {}
+    return false unless file["byte_size"].to_i == content.bytesize
+
+    etag = file["etag"].to_s
+    return etag == Digest::SHA256.hexdigest(content) if etag.match?(/\A\h{64}\z/)
+
+    ContentBytes.render(kind: item.kind, payload: payload).b == content.b
+  rescue FactorinLibrary::Storage::Error
+    false
   end
 
   def refuse(path, why)

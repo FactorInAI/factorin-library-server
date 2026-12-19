@@ -1,6 +1,7 @@
 import { Controller } from "@hotwired/stimulus"
-import { request, csrfToken, ACCEPT_JSON } from "factorin_library/fetch_request"
+import { request, ACCEPT_JSON } from "factorin_library/fetch_request"
 import { t } from "factorin_library/i18n"
+import { uploadInBatches, refusalMessage } from "factorin_library/folder_upload"
 
 // Uploads the files a New page's drop zone holds, with a progress bar.
 //
@@ -27,8 +28,6 @@ export default class extends Controller {
   static targets = ["submit", "progress", "bar", "status", "error"]
   static values = { presignUrl: String, uploadUrl: String, directory: Boolean, maxFileSize: Number }
 
-  // Two parts per file plus the form's own hidden fields, under Rack's 128.
-  static FILES_PER_BATCH = 50
 
   async submit(event) {
     event.preventDefault()
@@ -221,66 +220,31 @@ export default class extends Controller {
     return entries && entries.length > 0 ? entries : null
   }
 
-  // Send `entries` ({file, path}) to the form's action in batches. The hidden
-  // fields the form carries (token, destination, frame) ride along with every
-  // batch; the last one says so, which is when the server sets its flash.
+  // Send `entries` ({file, path}) to the form's action in batches
+  // (folder_upload.js), with the hidden fields the form carries (token,
+  // destination, frame), then go where the server says. Files it refused
+  // are said here instead, since the page's flash speaks for the last batch
+  // alone.
   async #batchedSubmit(entries) {
     const form = this.element
-    const size = this.constructor.FILES_PER_BATCH
-    const batches = []
-    for (let i = 0; i < entries.length; i += size) batches.push(entries.slice(i, i + size))
-
-    const totalBytes = entries.reduce((n, {file}) => n + file.size, 0)
-    let bytesBefore = 0
-    let filesDone = 0
-
-    const progress = (loadedInBatch) => {
-      const done = bytesBefore + loadedInBatch
-      const pct = totalBytes > 0 ? Math.min(100, Math.round((done / totalBytes) * 100)) : 100
-      this.#showProgress()
-      if (this.hasBarTarget) this.barTarget.style.width = `${pct}%`
-      if (this.hasStatusTarget) this.statusTarget.textContent =
-        t("upload_progress.progress", { done: filesDone, total: entries.length, percent: pct })
-    }
-
-    let finalUrl = null
+    const fields = Array.from(new FormData(form).entries()).filter(([, value]) => !(value instanceof File))
     try {
-      for (let b = 0; b < batches.length; b++) {
-        const batch = batches[b]
-        const formData = new FormData()
-        for (const [name, value] of new FormData(form).entries()) {
-          if (!(value instanceof File)) formData.append(name, value)
+      const { landing, errors } = await uploadInBatches(form.action, entries, {
+        fields,
+        onProgress: ({ done, total, percent }) => {
+          this.#showProgress()
+          if (this.hasBarTarget) this.barTarget.style.width = `${percent}%`
+          if (this.hasStatusTarget) this.statusTarget.textContent = t("upload_progress.progress", { done, total, percent })
         }
-        batch.forEach(({file, path}, i) => {
-          formData.append(`files[${i}][path]`, path)
-          formData.append(`files[${i}][file]`, file, file.name)
-        })
-        if (b === batches.length - 1) formData.append("last_batch", "1")
-
-        const data = await new Promise((resolve, reject) => {
-          const xhr = new XMLHttpRequest()
-          xhr.upload.addEventListener("progress", e => { if (e.lengthComputable) progress(e.loaded) })
-          xhr.addEventListener("load", () => {
-            let d = {}
-            try { d = JSON.parse(xhr.responseText) } catch {}
-            if (xhr.status >= 400) reject(new Error(d.error || t("upload_progress.failed")))
-            else resolve(d)
-          })
-          xhr.addEventListener("error", () => reject(new Error(t("upload_progress.failed_network"))))
-          xhr.addEventListener("abort", () => reject(new Error(t("upload_progress.canceled"))))
-          xhr.open("POST", form.action)
-          xhr.setRequestHeader("Accept", "application/json")
-          xhr.setRequestHeader("X-CSRF-Token", csrfToken())
-          xhr.send(formData)
-        })
-
-        bytesBefore += batch.reduce((n, {file}) => n + file.size, 0)
-        filesDone += batch.length
-        progress(0)
-        finalUrl = data.url || finalUrl
-      }
-
-      if (finalUrl) Turbo.visit(finalUrl)
+      })
+      const refused = refusalMessage(errors)
+      if (refused) {
+        // What landed shows in the tree, which a member reaching the library
+        // through grants has no live copy of.
+        document.getElementById("file_browser_nav")?.reload()
+        this.#resetUI()
+        this.#showError(refused)
+      } else if (landing) Turbo.visit(landing)
       else window.location.reload()
     } catch (err) {
       this.#resetUI()
