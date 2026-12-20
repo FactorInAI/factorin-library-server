@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_28_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_20_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -175,6 +175,25 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_28_000000) do
     t.string "name", null: false
     t.string "slug", limit: 39, null: false
     t.index "lower((slug)::text)", name: "idx_libraries_slug_uq", unique: true
+  end
+
+  create_table "library_events", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.datetime "created_at", default: -> { "CURRENT_TIMESTAMP" }, null: false
+    t.uuid "library_id", null: false
+    t.uuid "content_item_id"
+    t.uuid "folder_id"
+    t.uuid "user_id"
+    t.string "action", null: false
+    t.string "source", null: false
+    t.text "from_path"
+    t.text "to_path"
+    t.index ["content_item_id"], name: "index_library_events_on_content_item_id"
+    t.index ["folder_id"], name: "index_library_events_on_folder_id"
+    t.index ["library_id", "created_at"], name: "index_library_events_on_library_id_and_created_at"
+    t.index ["user_id"], name: "index_library_events_on_user_id"
+    t.check_constraint "(content_item_id IS NULL) <> (folder_id IS NULL)", name: "chk_library_events_one_subject"
+    t.check_constraint "(action::text = ANY (ARRAY['moved'::character varying, 'renamed'::character varying]::text[])) = (from_path IS NOT NULL AND to_path IS NOT NULL)", name: "chk_library_events_paths"
+    t.check_constraint "action::text = ANY (ARRAY['archived'::character varying, 'restored'::character varying, 'synced'::character varying, 'moved'::character varying, 'renamed'::character varying]::text[])", name: "chk_library_events_action"
   end
 
   create_table "library_grants", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -456,6 +475,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_28_000000) do
   add_foreign_key "content_versions", "users", on_delete: :nullify
   add_foreign_key "folders", "folders", column: "parent_id", on_delete: :cascade
   add_foreign_key "folders", "libraries", on_delete: :cascade
+  add_foreign_key "library_events", "content_items", name: "fk_library_events_content_item", on_delete: :cascade
+  add_foreign_key "library_events", "folders", name: "fk_library_events_folder", on_delete: :cascade
+  add_foreign_key "library_events", "libraries", name: "fk_library_events_library", on_delete: :cascade
+  add_foreign_key "library_events", "users", name: "fk_library_events_user", on_delete: :nullify
   add_foreign_key "library_grants", "folders", name: "fk_library_grants_folder", on_delete: :cascade
   add_foreign_key "library_grants", "libraries", name: "fk_library_grants_library", on_delete: :cascade
   add_foreign_key "library_grants", "library_memberships", name: "fk_library_grants_library_membership", on_delete: :cascade

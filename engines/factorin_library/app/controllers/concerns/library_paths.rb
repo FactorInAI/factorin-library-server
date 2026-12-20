@@ -15,7 +15,7 @@ module LibraryPaths
   included do
     helper_method :library_path, :scoped_path, :scoped_collection_path, :not_found_redirect_path
     helper_method :prompt_path, :edit_prompt_path, :new_prompt_path, :upload_prompts_path, :search_prompts_path
-    helper_method :notes_path, :note_path, :edit_note_path, :new_note_path, :upload_notes_path
+    helper_method :note_path, :edit_note_path, :new_note_path, :upload_notes_path
     helper_method :attachments_path, :attachment_path, :new_attachment_path, :edit_attachment_path, :view_attachment_path
     helper_method :folders_path, :folder_path, :git_sync_folder_path
     helper_method :skill_path, :edit_skill_path, :git_sync_skill_path, :rollback_version_skill_path,
@@ -95,8 +95,6 @@ module LibraryPaths
   def search_prompts_path = scoped_collection_path(:prompt, action: :search)
 
   # ── Note paths ───────────────────────────────────────────────────────────
-
-  def notes_path = scoped_collection_path(:notes)
 
   def note_path(note = @note) = library_path(note)
 

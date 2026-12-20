@@ -26,39 +26,79 @@ aside.collapsed .desktop-sidebar-content {
     }
   }
 
-  /* The outline itself is drop_target.css — one definition for every drop zone
-     in the app. What belongs here is the shape a browser row needs: a row is
-     small, so it rounds gently. Nothing that takes room: every accepting folder
-     lights at once, and spacing added to each one would move the whole tree
-     out from under the pointer as the drag began. */
-  .drop-target-active {
-    @apply rounded-sm;
+  /* A FOLDER'S ZONE IS DRAWN BEHIND IT, A LITTLE WIDER THAN IT.
+   *
+   * The colors and the line are drop_target.css's, one definition for every
+   * drop zone in the app, and the corners are every zone's. But a drag lights
+   * every accepting folder at once, so nothing here may take room: spacing
+   * added to each would move the tree out from under the pointer as the drag
+   * began. And an outline drawn inside a row's own box crowds its name.
+   *
+   * So the zone is painted in two layers a little wider than the folder,
+   * reaching past its sides into the indent and the root zone's gutter, where
+   * nothing else is, and 1px short of its top and bottom, so two lit
+   * neighbors keep 2px of ground between them: the tint under its content
+   * (::before), and the line over it (::after), so a selected row inside does
+   * not cover the line. The folder's own outline and tint stand down. */
+  .drop-target-active:not(.file-browser-root-zone) {
+    position: relative;
+    isolation: isolate;
+    outline: none;
+    background: none;
+
+    &::before,
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 1px -6px;
+      pointer-events: none;
+      border-radius: var(--radius-md);
+    }
+
+    &::before {
+      z-index: -1;
+      background-color: var(--color-info-container);
+    }
+
+    &::after {
+      z-index: 1;
+      border: 2px dashed var(--color-info);
+    }
+
+    /* A lit folder inside a lit folder stops short of its right side, so
+       their two lines never fall on one another. */
+    & .drop-target-active::before,
+    & .drop-target-active::after {
+      right: 0;
+    }
+
+    & .drop-target-active .drop-target-active::before,
+    & .drop-target-active .drop-target-active::after {
+      right: 6px;
+    }
+
+    &.drop-target-hover::before {
+      background-color: var(--color-success-container);
+    }
+
+    &.drop-target-hover::after {
+      border-style: solid;
+      border-color: var(--color-success);
+    }
   }
 
-  /* AN INSET, SO NEIGHBORS DO NOT TOUCH.
+  /* THE ROOT IS A PANEL, NOT A ROW.
    *
-   * Folder rows are flush, so a drag that lit five folders in a row would draw
-   * five outlines edge to edge: one blue slab ruled by dashes, with nothing to
-   * say where one target stopped and the next began. Each zone keeps a 2px
-   * margin of the sidebar inside its own box — the outline sits 2px further in
-   * and the tint stops where the outline does — so two lit neighbors have 4px
-   * of ground between them. All of it is painted, none of it laid out: the
-   * zones are exactly where they sit at rest, and nothing moves as the drag
-   * begins.
-   *
-   * The tint is a background image rather than the background color because a
-   * color fills to the edge, and a gap needs padding, which takes room. */
-  .drop-target-active {
-    outline-offset: -4px;
-    background-color: transparent;
-    background-image: linear-gradient(var(--color-info-container), var(--color-info-container));
-    background-size: calc(100% - 4px) calc(100% - 4px);
-    background-position: center;
-    background-repeat: no-repeat;
-  }
+   * The root's box is the library root's drop zone and fills the column, so it
+   * draws exactly what Ui::DropZoneComponent's zone draws: the panel's corners,
+   * the outline over the line a standing zone wears, and a tint to the edge.
+   * Nothing sits beside it, so it needs none of a row's inset. */
+  .file-browser-root-zone {
+    border-radius: var(--radius-md);
 
-  .drop-target-hover {
-    background-image: linear-gradient(var(--color-success-container), var(--color-success-container));
+    &.drop-target-active {
+      outline-offset: -2px;
+    }
   }
 
   /* The row you are on is opaque stone (selected.css), and inside a lit zone it

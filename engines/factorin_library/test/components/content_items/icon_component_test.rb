@@ -79,20 +79,6 @@ class ContentItems::IconComponentTest < ViewComponent::TestCase
     assert_selector "svg[data-icon]", count: 1
   end
 
-  test "an index row draws its own icon" do
-    row = Struct.new(:name, :ai_status).new("Plan.md", "unaccepted")
-    render_inline ContentItems::IconComponent.for_index(row, kind: :note)
-
-    assert_equal "file-check", icon_name
-  end
-
-  test "a skill's index row draws a folder" do
-    row = Struct.new(:name, :ai_status).new("summarize-thread", nil)
-    render_inline ContentItems::IconComponent.for_index(row, kind: :skill)
-
-    assert_selector "svg[data-icon='folder'].text-info"
-  end
-
   # Every answer is the same box: the icon size in ems of the row's text. One
   # that set a text or box size of its own would draw larger or smaller than
   # its neighbors in the same list.

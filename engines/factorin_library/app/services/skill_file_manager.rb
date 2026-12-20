@@ -150,7 +150,7 @@ class SkillFileManager
           raise ArgumentError, "Directory not found: #{directory}" unless target
 
           parent = target.parent
-          from_git_sync ? target.destroy! : target.archive!(user: user)
+          from_git_sync ? target.destroy! : target.archive!(user: user, source: source)
           prune_empty_folders!(folder, parent) if parent && parent.id != folder.id
 
           SkillIndexer.apply!(folder)

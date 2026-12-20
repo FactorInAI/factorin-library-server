@@ -54,6 +54,10 @@
 # created since is archived, so it is a Member's and not an Editor's. Each
 # write beneath it asks its own service, as any write does.
 class FolderRestorer
+  # The surface each change a restore makes says it came through, as the
+  # versions it writes do (ContentItemRestorer).
+  SOURCE = "rollback"
+
   # Refused for a reason the person can act on: a time that is not in the
   # past, or one from before the folder existed.
   class Error < StandardError; end
@@ -420,7 +424,7 @@ class FolderRestorer
   def archive_item!(item, plan)
     held!(item, archived: false)
     ContentItem.kind_class(item.kind, :manager_class)
-      .archive!(item_id: item.id, user: @user, base_version: plan.versions[item.id], broadcast: false)
+      .archive!(item_id: item.id, user: @user, base_version: plan.versions[item.id], source: SOURCE, broadcast: false)
   end
 
   # One folder created since, and that row alone: what was in it has been
@@ -439,12 +443,14 @@ class FolderRestorer
     raise Changed, @folder if held.content_items.active.exists? || held.children.active.exists?
 
     held.update!(is_archived: true)
+    LibraryEvent.record!("archived", held, user: @user, source: SOURCE)
   end
 
   def bring_back_folder!(back)
     folder = held!(back.record, archived: true)
     RoleGuard.authorize!(folder.library, :roll_back, actor: @user, record: folder)
     folder.update!(is_archived: false, name: back.name)
+    LibraryEvent.record!("restored", folder, user: @user, source: SOURCE)
     SkillIndexer.apply!(folder) if folder.skill?
   end
 
@@ -455,6 +461,7 @@ class FolderRestorer
     VersionGuard.hold!(item, plan.versions[item.id])
     RoleGuard.authorize!(item.library, :roll_back, actor: @user, record: item)
     item.update!(is_archived: false, name: back.name)
+    LibraryEvent.record!("restored", item, user: @user, source: SOURCE)
     item.rebuild_index!
   end
 

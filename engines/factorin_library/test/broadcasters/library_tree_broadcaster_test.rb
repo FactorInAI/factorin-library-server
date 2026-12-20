@@ -193,7 +193,7 @@ class LibraryTreeBroadcasterTest < ActiveSupport::TestCase
       LibraryChanges.tree_changed(library: @library)
     end
 
-    assert_equal [stream], calls.map { |c| c[:channel] }
+    assert_equal [stream], calls.select { |c| c[:target] == "file_browser_nav" }.map { |c| c[:channel] }
   end
 
   test "a file changed in place redraws its row, and one archived loses it" do

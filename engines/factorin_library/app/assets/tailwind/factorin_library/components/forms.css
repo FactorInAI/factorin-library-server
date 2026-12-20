@@ -267,3 +267,11 @@ label,
   transition-duration: 150ms;
   transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
 }
+
+/* Its file input is hidden, inside the zone or just before it, so a
+   keyboard's focus on it shows on the zone: the dashed border turns the
+   ring's color. */
+.drop-target-standing:has(input:focus-visible),
+input:focus-visible ~ .drop-target-standing {
+  border-color: var(--color-ring);
+}

@@ -46,6 +46,17 @@ module FactorinLibrary
       end
     end
 
+    # And every open activity feed loads its newest page again, whatever the
+    # change was.
+    initializer "factorin_library.activity_broadcasts" do
+      %w[library.tree_changed library.item_changed library.item_removed].each do |name|
+        ActiveSupport::Notifications.subscribe(name) do |event|
+          library = event.payload[:library] || event.payload[:content_item]&.library
+          LibraryActivityBroadcaster.broadcast_refresh(library: library)
+        end
+      end
+    end
+
     # Its public files (public/: the icons and the web app manifest), served
     # to anyone, signed in or not, by every host: a deployment of the library
     # is identified by them. Served ahead of the routes, so neither a

@@ -98,6 +98,19 @@ module FileBrowser
     # page. The tree that builds the node says so.
     def is_root? = !!node[:root]
 
+    # The root of a library with nothing in it, where the viewer may add files
+    # (upload_into is "" for the root).
+    def empty_root_upload? = is_root? && !has_children? && node[:upload_into] == ""
+
+    # The root's box is the library root's drop zone, and the tree's padding
+    # is its own, so the zone reaches the column's edges. It draws the shape
+    # every drop zone has (Ui::DropZoneComponent's): a dashed line at rest in
+    # an empty library, and otherwise only while a drag lights it.
+    def root_zone_classes
+      classes = "file-browser-root-zone flex-1 flex flex-col p-2"
+      empty_root_upload? ? "#{classes} drop-target-standing" : classes
+    end
+
     # Whether this file's current content was written for somebody and nobody
     # has said yes to it, from ContentItem#ai_status, denormalized so the tree
     # never joins content_versions to draw a row.

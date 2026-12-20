@@ -68,6 +68,15 @@ class FolderGitSyncerTest < ActiveSupport::TestCase
     Folder.skills.where(library: @library).where("path LIKE ?", "#{@mirror.path}%").order(:path).pluck(:path)
   end
 
+  test "a sync that changes files is one event in the library's activity, and one that changes none is not" do
+    assert_difference -> { LibraryEvent.where(folder: @mirror, action: "synced", source: "git").count }, 1 do
+      sync(three_skills, sha: SHA_A)
+    end
+    assert_no_difference -> { LibraryEvent.count } do
+      sync(three_skills, sha: SHA_B)
+    end
+  end
+
   # A single-skill repository in a mirror the person did not name in
   # kebab-case. Discovery renames the folder as it converts it — the
   # AgentSkills name format — so the version recording has to ask for the

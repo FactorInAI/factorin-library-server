@@ -22,6 +22,12 @@ class Versions::RowComponent < FactorinLibrary::Component
   # What was done (Versions::Verbs); a host that knows more may say more.
   def verb = Versions::Verbs.for(version)
 
+  # The row's title, ahead of the source badge.
+  def headline = t("factorin_library.versions.verb_via", verb: verb)
+
+  # Whether the row offers the version's diff.
+  def changes? = version.diff.present?
+
   def rolled_back_from_version_number
     version.rollback_version_number if version.source == "rollback"
   end

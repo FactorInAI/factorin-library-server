@@ -6,7 +6,7 @@
     <ul class="mt-1 space-y-1">
       <% sources.each do |source| %>
         <li class="text-body-md">
-          <%= link_to source.path, source_path(source), class: "action-link", data: {turbo_frame: "main_content"} %>
+          <%= link_to source.path, source_path(source), class: "action-link", data: {turbo_frame: "main_content", turbo_action: "advance"} %>
         </li>
       <% end %>
     </ul>

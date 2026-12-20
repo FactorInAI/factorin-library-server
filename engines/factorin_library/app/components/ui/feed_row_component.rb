@@ -4,8 +4,9 @@
 #
 # The row intentionally avoids fixed column spans. Instead it models history entries
 # as a small primary cluster (leading marker, title, optional subtitle/details) plus
-# a secondary cluster (timestamp/actions) that stacks cleanly on narrow screens and
-# aligns to the right on larger screens.
+# a secondary cluster (timestamp/actions) that stacks cleanly in a narrow feed and
+# aligns to the right in a wide one: it lays out by the width of its feed's list
+# (Ui::FeedComponent, an @container), not the screen's.
 class Ui::FeedRowComponent < FactorinLibrary::Component
   renders_one :leading
   renders_one :title

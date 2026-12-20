@@ -54,7 +54,7 @@ class SkillManager
     def move_to_folder!(skill_id:, folder:, user: nil, from_git_sync: false, source: nil, attribution: nil, message: nil)
       MirrorReadOnly.write(of: Folder.active.skills.find(skill_id), into: folder, user: user, source: source,
         attribution: attribution, message: message, from_git_sync: from_git_sync) do
-        move_in_transaction!(skill_id, folder, user: user, from_git_sync: from_git_sync)
+        move_in_transaction!(skill_id, folder, user: user, from_git_sync: from_git_sync, source: source, attribution: attribution)
       end
     end
 
@@ -214,7 +214,7 @@ class SkillManager
 
     private
 
-    def move_in_transaction!(skill_id, folder, user:, from_git_sync:)
+    def move_in_transaction!(skill_id, folder, user:, from_git_sync:, source: nil, attribution: nil)
       skill_folder = nil
       result = Folder.transaction do
         skill_folder = Folder.active.skills.find(skill_id)
@@ -239,7 +239,7 @@ class SkillManager
         if skill_folder.parent_id != folder&.id
           # Every declared path to the skill, and its own, stays true, and
           # so does every link to it or to a file in it.
-          LinkRewriter.around(skill_folder, user: user) do
+          LinkRewriter.around(skill_folder, user: user, source: source, attribution: attribution) do
             RequirementPathRewriter.around(skill_folder, user: user) do
               skill_folder.update!(parent: folder)
               SkillIndexer.apply!(skill_folder)
@@ -254,11 +254,11 @@ class SkillManager
 
     public
 
-    def archive!(skill_id:, from_git_sync: false, user: nil)
+    def archive!(skill_id:, from_git_sync: false, user: nil, source: "editor")
       folder = nil
       Folder.transaction do
         folder = Folder.active.skills.find(skill_id)
-        folder.archive!(from_git_sync: from_git_sync, user: user)
+        folder.archive!(from_git_sync: from_git_sync, user: user, source: source)
         SkillIndexer.apply!(folder)
       end
       LibraryChanges.tree_changed(library: folder.library) if folder

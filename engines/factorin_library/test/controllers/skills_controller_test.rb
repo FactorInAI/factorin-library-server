@@ -435,20 +435,12 @@ class SkillsControllerTest < ActionDispatch::IntegrationTest
     assert_not_includes @response.body.to_s, "github-search"
   end
 
-  # The listing draws the row the library's page draws: a skill is a folder, and a
-  # skill's folder is blue.
-  test "index rows lead with the blue skill folder" do
-    get skills_url
-    assert_response :success
-    assert_select "svg[data-icon='folder'].text-info", minimum: 1
-  end
-
   test "search lists only this library's skills, never another library's" do
     own = create_skill(name: "Deploy Helper")
     elsewhere = create_library!(name: "Elsewhere", owner: create_user!("stranger"))
     create_skill!(library: elsewhere, name: "deploy-checklist")
 
-    get search_skills_url, params: {q: "Deploy"}
+    get search_skills_url, params: {q: "Deploy"}, as: :json
     assert_response :success
 
     ids = JSON.parse(response.body)["skills"].map { |s| s["id"] }
@@ -461,7 +453,7 @@ class SkillsControllerTest < ActionDispatch::IntegrationTest
   # injection — it would be a search that quietly answers a different
   # question.
   test "a LIKE wildcard in the query is searched for, not interpreted" do
-    get search_skills_url(q: "%")
+    get search_skills_url(q: "%"), as: :json
 
     assert_response :success
     assert_empty JSON.parse(@response.body)["skills"],
@@ -469,7 +461,7 @@ class SkillsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "an underscore matches a literal underscore, not any character" do
-    get search_skills_url(q: "data_analysis")
+    get search_skills_url(q: "data_analysis"), as: :json
 
     assert_response :success
     names = JSON.parse(@response.body)["skills"].map { it["name"] }
@@ -478,7 +470,7 @@ class SkillsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "ordinary queries still match" do
-    get search_skills_url(q: "data-analysis")
+    get search_skills_url(q: "data-analysis"), as: :json
 
     assert_response :success
     assert_includes JSON.parse(@response.body)["skills"].map { it["name"] }, "data-analysis"

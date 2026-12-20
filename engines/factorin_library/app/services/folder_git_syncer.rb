@@ -74,6 +74,9 @@ class FolderGitSyncer
               folder: folder, directory: root, source: "git", transform: SkillDiscovery.skill_md_canonicalizer(folder)
             )
             record!(folder, head_sha)
+            # One row of the library's activity for the sync, however many
+            # files it changed (LibraryActivity).
+            LibraryEvent.record!("synced", folder, source: "git") if result.changed?
           end
 
           result&.errors&.each do |path, message|

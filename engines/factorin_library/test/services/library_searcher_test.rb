@@ -341,4 +341,92 @@ class LibrarySearcherTest < ActiveSupport::TestCase
   test "a filter value that is not a string, a number or true/false is refused" do
     assert_raises(ArgumentError) { search("", frontmatter: {"status" => {"nested" => "x"}}) }
   end
+
+  # A kind with no words is every file of that kind, by name: the list a
+  # person browses a kind with, and the answer factorin_search would give.
+  test "a kind and no query lists every file of that kind by name" do
+    note("Zebra.md", "x")
+    note("Apple.md", "y")
+    attachment("photo.png")
+
+    assert_equal ["Apple.md", "Zebra.md"], search("", kinds: ["note"]).map { it.content_item.name }
+    assert_empty search("")
+  end
+
+  # A skill is versioned and read as a whole, so it is found as one: a match
+  # in any of its files answers with the skill, once, each line labeled by
+  # the file it is in.
+  def skill_with_files
+    skill = create_skill!(library: @library, name: "tomato-care", body: "Water the tomatoes daily.")
+    references = create_folder!(library: @library, parent: skill, name: "references")
+    note("pests.md", "Tomatoes draw aphids.", folder: references)
+    skill
+  end
+
+  test "a match in a skill's files answers with the skill, each line labeled by its file" do
+    skill = skill_with_files
+    note("Garden.md", "Plant tomatoes in May.")
+
+    results = search("tomatoes")
+    skills = results.select(&:skill?)
+    assert_equal [skill.id], skills.map { it.skill.id }
+    assert_equal ["SKILL.md", "references/pests.md"].sort, skills.first.matches.map(&:file).uniq.sort
+    assert_equal ["Garden.md"], results.reject(&:skill?).map { it.content_item.name }
+  end
+
+  test "the literal search folds a skill's files into the skill too" do
+    skill = skill_with_files
+
+    results = search("tomatoes", exact: true)
+    assert_equal [skill.id], results.map { it.skill&.id }
+  end
+
+  test "a file kind leaves out the files inside skills, and skill keeps only skills" do
+    skill = skill_with_files
+    note("Garden.md", "Plant tomatoes in May.")
+
+    assert_equal ["Garden.md"], search("tomatoes", kinds: ["note"]).map { it.content_item.name }
+    assert_equal [skill.id], search("tomatoes", kinds: ["skill"]).map { it.skill.id }
+    assert_equal 2, search("tomatoes", kinds: %w[note skill]).size
+  end
+
+  test "skill with no query lists every skill by name, with its SKILL.md" do
+    skill_with_files
+    create_skill!(library: @library, name: "apple-care")
+    note("Garden.md", "x")
+
+    results = search("", kinds: ["skill"])
+    assert_equal ["apple-care", "tomato-care"], results.map { it.skill.name }
+    assert_equal ["SKILL.md", "SKILL.md"], results.map { it.content_item.name }
+  end
+
+  test "a kind with no query lists loose files and skills together, by name" do
+    skill_with_files
+    note("Zebra.md", "x")
+
+    names = search("", kinds: %w[note skill]).map { (it.skill || it.content_item).name }
+    assert_equal ["tomato-care", "Zebra.md"], names
+  end
+
+  test "a file a grant reaches inside a skill whose folder it does not is found as the file" do
+    skill = skill_with_files
+    member = create_user!("member")
+    grant!(member, skill.children.find_by!(name: "references"))
+    reachable = ReachableLibraries.for(member)
+    scoped = {items: reachable.content_items.where(library_id: @library.id), folders: reachable.folders.where(library_id: @library.id)}
+
+    results = search("tomatoes", **scoped)
+    assert_equal [["pests.md", false]], results.map { [it.content_item.name, it.skill?] }
+    assert_equal ["pests.md"], search("", kinds: ["note"], **scoped).map { it.content_item.name }
+    assert_empty search("", kinds: ["skill"], **scoped)
+  end
+
+  test "a skill's many matching files never crowd out the results after it" do
+    skill = create_skill!(library: @library, name: "orchard", body: "Apples apples apples.")
+    12.times { note("Apples #{it}.md", "Apples apples apples apples.", folder: skill) }
+    note("Loose.md", "One apple.")
+
+    names = search("apples", limit: 2).map { (it.skill || it.content_item).name }
+    assert_equal ["orchard", "Loose.md"], names
+  end
 end

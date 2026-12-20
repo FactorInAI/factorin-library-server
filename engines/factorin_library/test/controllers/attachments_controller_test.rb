@@ -20,34 +20,6 @@ class AttachmentsControllerTest < ActionDispatch::IntegrationTest
     create_attachment!(library: @library, name: name)
   end
 
-  # ── The index ─────────────────────────────────────────────────────────────
-
-  # The library page's "View all" for attachments: ?kind=attachment dispatches
-  # to an index action.
-  test "the attachments index lists the library's attachments, with the way back" do
-    attachment = create_attachment
-
-    get library_root_url(@library.slug, kind: "attachment")
-
-    assert_response :success
-    assert_includes response.body, attachment.name
-    assert_select "h1", text: %r{\ALibrary\s*/\s*Attachments\z}
-    assert_select "input[placeholder='Find an attachment…']"
-  end
-
-  # An attachment an agent placed is not awaiting acceptance, so its row draws
-  # the plain attachment icon, never the green check of an unaccepted edit.
-  test "an attachment an agent wrote is listed without the unaccepted mark" do
-    attachment = create_attachment(name: "notes.txt")
-    AttachmentManager.update!(item_id: attachment.id, user: @admin, source: "mcp",
-      io: StringIO.new("written by an agent"), byte_size: 19, content_type: "text/plain")
-
-    get library_root_url(@library.slug, kind: "attachment")
-
-    assert_response :success
-    assert_select "svg[data-icon='file-check']", count: 0
-  end
-
   # ── Adding ────────────────────────────────────────────────────────────────
 
   test "create stores one attachment per file, keeping the whole filename" do

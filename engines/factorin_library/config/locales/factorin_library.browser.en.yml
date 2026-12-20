@@ -3,9 +3,16 @@ en:
   factorin_library:
     file_browser:
       sidebar:
+        # The phone's drawer's title, over the library's tree.
+        title: "Library"
         toggle: "Toggle sidebar"
         open: "Open sidebar"
+        # The same, for a column that names what it holds: "Show or hide Activity".
+        toggle_named: "Show or hide %{name}"
+        open_named: "Open %{name}"
         close: "Close"
+      # In an empty library's tree: the drop zone at its root.
+      empty_drop: "Drop files or folders here, or click to choose files."
       # The badge beside a skill folder's name in the tree.
       skill_badge: "Skill"
       # The badge on a mirror whose changes are saved to its repository.
@@ -37,13 +44,36 @@ en:
         # %{kind} is lowercase: "Delete this note?"
         confirm_delete_content: "Delete this %{kind}?"
     library_root:
+      search: "Search this library"
       edit_library: "Edit library"
       export_zip: "Export library ZIP"
-      # %{kinds} is the kind's plural label in lowercase: "No notes yet."
-      empty: "No %{kinds} yet."
-      # %{kind} is the kind's label in lowercase: "Add note".
-      add: "Add %{kind}"
-      view_all: "View all"
+    # The library searched (LibrarySearch::PageComponent).
+    search:
+      title: "Search · %{library}"
+      heading: "Search"
+      placeholder: "Search this library"
+      submit: "Search"
+      kinds: "Kinds"
+      all: "All"
+      none: "No matches."
+      capped: "The first %{count}. Add words to narrow it."
+    # What happened in a library, on its own page (LibraryActivity).
+    activity:
+      title: "Activity"
+      empty: "No activity yet. Changes to your library appear here."
+      older: "Older activity"
+      # A row's title, before the source badge: "Edited Plans/Trip.md via".
+      # %{verb} is the version's (versions.verbs) or the event's (actions).
+      headline_html: "%{verb} %{subject} via"
+      # A move's or a rename's, to a reader of the whole library:
+      # "Renamed Plan.md to Roadmap.md via".
+      path_change_html: "%{verb} %{from} to %{subject} via"
+      actions:
+        archived: "Archived"
+        restored: "Restored"
+        synced: "Synced"
+        moved: "Moved"
+        renamed: "Renamed"
     new_content:
       page:
         # Inside the drop zone: what may be dropped, and how big each may be.

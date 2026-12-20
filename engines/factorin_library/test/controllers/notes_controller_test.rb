@@ -68,39 +68,6 @@ class NotesControllerTest < ActionDispatch::IntegrationTest
     assert_select "a", {text: /Accept AI edits/, count: 0}
   end
 
-  # The listing draws the row the dashboard draws, the kind's page icon first.
-  test "index rows lead with the note's icon" do
-    get notes_url
-    assert_response :success
-    assert_select "svg[data-icon='file']", minimum: 1
-  end
-
-  # The same rows the library page recaps: live, and the library's own rather
-  # than a mirror's (IndexRow.outside_mirrors).
-  test "index leaves out a mirror's notes and archived ones" do
-    mirror = create_folder!(library: @library, name: "vendor-docs")
-    mirror.create_git_source!(source: "github", source_url: "https://github.com/acme/docs", default_branch: "main")
-    NoteManager.create!(library: @library, user: @admin, folder: mirror, name: "Mirrored Guide.md",
-      body: "x", from_git_sync: true)
-    archived = NoteManager.create!(library: @library, user: @admin, name: "Gone.md", body: "x")
-    NoteManager.archive!(item_id: archived.id)
-
-    get notes_url
-    assert_response :success
-    assert_includes response.body, @note.name
-    assert_not_includes response.body, "Mirrored Guide.md"
-    assert_not_includes response.body, "Gone.md"
-  end
-
-  # A kind's listing is a view over the library, and the heading says so with
-  # the way back linked.
-  test "index heading is a breadcrumb back to the library" do
-    get notes_url
-    assert_response :success
-    assert_select "h1", text: %r{\ALibrary\s*/\s*Notes\z}
-    assert_select "h1 a[href='#{library_root_path(@library.slug)}']", text: "Library"
-  end
-
   # "View in browser" and "Print" are one page: the note in prose, with no app
   # chrome, and the print flag is what asks the browser to print it.
   test "a note reads on a page of its own, and prints from the same page" do

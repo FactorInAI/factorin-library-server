@@ -1,0 +1,32 @@
+<%= render Ui::FeedRowComponent.new do |row| %>
+  <% row.with_leading do %>
+    <%= render Ui::IconComponent.new(icon, class: "size-5 text-muted-foreground") %>
+  <% end %>
+
+  <% row.with_title do %>
+    <span class="inline-flex min-w-0 flex-wrap items-center gap-2">
+      <span><%= headline %></span>
+      <%= render Versions::SourceBadgeComponent.new(record: event, variant: "badge") %>
+    </span>
+  <% end %>
+
+  <% row.with_subtitle do %>
+    <% if attribution? %>
+      <%= attribution %>
+    <% elsif event.user %>
+      <%= render Activity::PersonComponent.new(user: event.user) %>
+    <% else %>
+      <span class="text-disabled-foreground"><%= t("factorin_library.versions.system") %></span>
+    <% end %>
+  <% end %>
+
+  <% if attribution? && event.user %>
+    <% row.with_detail do %>
+      <%= render Activity::PersonComponent.new(user: event.user, size: :xs) %>
+    <% end %>
+  <% end %>
+
+  <% row.with_timestamp do %>
+    <%= render Ui::RelativeTimeComponent.new(at: at) %>
+  <% end %>
+<% end %>

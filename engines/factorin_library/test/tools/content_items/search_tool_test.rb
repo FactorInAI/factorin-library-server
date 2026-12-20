@@ -161,4 +161,26 @@ class ContentItems::SearchToolTest < ActiveSupport::TestCase
     assert_includes output, "Literal.md"
     refute_includes output, "Decoy.md"
   end
+
+  # A skill is found as one, as factorin_read reads it: by the skill's id,
+  # with each line labeled by its file.
+  test "a match in a skill's files returns the skill once, with each line's file" do
+    skill = create_skill!(library: @personal, name: "tomato-care", body: "Water the tomatoes daily.")
+    note!(@personal, "pests.md", "Tomatoes draw aphids.", folder: skill)
+    note!(@personal, "Garden.md", "Plant tomatoes in May.")
+
+    response = ContentItems::SearchTool.call(server_context: @context, query: "tomatoes", library: @personal.slug)
+    found = response.structured_content[:results].find { it[:kind] == "skill" }
+
+    assert_equal skill.id, found[:id]
+    assert_equal "tomato-care", found[:path]
+    assert_equal %w[SKILL.md pests.md], found[:matches].map { it[:file] }.uniq.sort
+    assert_equal 1, response.structured_content[:results].count { it[:kind] == "skill" }
+    assert_includes response_text(response), "tomato-care  (skill #{skill.id})"
+    assert_includes response_text(response), "pests.md 1: Tomatoes draw aphids."
+
+    notes = response_text(ContentItems::SearchTool.call(server_context: @context, query: "tomatoes", kinds: ["note"], library: @personal.slug))
+    assert_includes notes, "Garden.md"
+    refute_includes notes, "tomato-care"
+  end
 end

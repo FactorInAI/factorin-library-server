@@ -8,7 +8,6 @@
 #   viewer_histories   the Version history tab is drawn
 #   viewer_archivable  Delete is offered
 #   viewer_annotatable the record's metadata may be changed, mirror or not
-#   viewer_adds        the library's lists offer to make a new thing
 #   viewer_access      the ContentAccess itself, for a component that asks it
 #
 # An action that serves library content calls #set_content_access first, which
@@ -18,7 +17,7 @@ module ContentAccessControl
   extend ActiveSupport::Concern
 
   included do
-    helper_method :viewer_editable, :viewer_member, :viewer_histories, :viewer_archivable, :viewer_annotatable, :viewer_adds,
+    helper_method :viewer_editable, :viewer_member, :viewer_histories, :viewer_archivable, :viewer_annotatable,
       :viewer_access
   end
 
@@ -63,18 +62,6 @@ module ContentAccessControl
     annotatable = @content_access ? @content_access.annotatable? :
       !!LibraryRole.for(current_user, current_library)&.permits?(:annotate)
     !!annotatable && !current_library&.read_only?
-  end
-
-  # Whether the library's own page and each kind's list offer Add and New: a
-  # member, outside a library closed to writes, whose library role creates.
-  # What these open lands at the library root, which no grant writes, so a
-  # custom member is not offered them and makes a thing from a granted
-  # folder's New menu instead. The write is refused where it is made either
-  # way; this is only what the two pages agree to offer.
-  def viewer_adds
-    return false unless current_library && current_library_member? && !current_library.read_only?
-
-    !!LibraryRole.for(current_user, current_library)&.permits?(:create)
   end
 
   # Whether the Version history tab is drawn (ContentAccess#histories?):

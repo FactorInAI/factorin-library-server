@@ -8,7 +8,6 @@
 class PromptsController < FactorinLibrary::ApplicationController
   include ContentItemControl
   include ContentItemUploading
-  include ContentKindIndex
   include FolderDestination
   # After FolderDestination: ContentMoving overrides its default_destination_folder_id.
   include ContentMoving
@@ -25,12 +24,8 @@ class PromptsController < FactorinLibrary::ApplicationController
   # The actions that answer for one record, and so for a member's role on it
   # (GrantScoped): a custom member reaches these and nothing else here, and a
   # write is open to anyone a grant lets write in the folder.
-  # #index lists only the rows the person can open (ContentKindIndex).
-  grant_scoped_reads :show, :download, :read, :index
+  grant_scoped_reads :show, :download, :read
   grant_scoped_writes :new, :create, :upload, :edit, :update, :destroy, :move, :convert, :accept
-
-  # The library's prompts, narrowed to what the person reaches.
-  def index = render_content_index(:prompt, PromptIndex)
 
   # Markdown dropped on the prompt interstitial becomes a prompt, not a note:
   # which kind a file becomes is the form's answer, and this form makes
@@ -42,7 +37,6 @@ class PromptsController < FactorinLibrary::ApplicationController
     import_uploaded_files(
       kind: "prompt",
       retry_path: new_prompt_path,
-      index_path: scoped_collection_path(:prompt),
       destination: ->(prompt) { prompt_path(prompt) }
     ) do |name:, body:, frontmatter:|
       PromptManager.create!(

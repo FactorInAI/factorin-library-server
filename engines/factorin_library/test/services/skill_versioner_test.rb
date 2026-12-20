@@ -123,10 +123,10 @@ class SkillVersionerTest < ActiveSupport::TestCase
     SkillVersioner.record!(@folder, source: "editor")
     place = SkillVersioner.method(:place!)
     written = false
-    interleaved = lambda do |skill, item|
+    interleaved = lambda do |skill, item, user|
       SkillManager.update!(skill_id: skill.id, body: "v3", user: @user) unless written
       written = true
-      place.call(skill, item)
+      place.call(skill, item, user)
     end
 
     error = SkillVersioner.stub(:place!, interleaved) do
@@ -186,6 +186,8 @@ class SkillVersionerTest < ActiveSupport::TestCase
     assert_equal %w[SKILL.md references/table.yml], restored.paths
     assert_equal v1.checksum, restored.checksum
     assert SkillFileManager.find_file(skill_id: @folder.id, path: "references/table.yml")
+    restored_rows = LibraryEvent.where(action: "restored", source: "rollback").map { (it.folder || it.content_item).name }
+    assert_equal %w[references table.yml], restored_rows.sort
   end
 
   test "rollback! is refused under a mirror" do

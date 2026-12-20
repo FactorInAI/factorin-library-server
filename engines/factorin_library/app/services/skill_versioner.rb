@@ -106,7 +106,7 @@ class SkillVersioner
         leaving.sort_by(&:id).each { remove!(folder, it, user, base_version: read[it.id]) }
 
         wanted.values.sort_by(&:content_item_id).each do |version|
-          item = place!(folder, version.content_item)
+          item = place!(folder, version.content_item, user)
           next if item.current_version&.checksum == version.checksum
 
           ContentItemRestorer.call(content_item: item, target_version_number: version.version_number,
@@ -154,7 +154,7 @@ class SkillVersioner
     def remove!(skill, item, user, base_version:)
       directory = item.folder
       ContentItem.kind_class(item.kind, :manager_class)
-        .archive!(item_id: item.id, user: user, base_version: base_version, broadcast: false)
+        .archive!(item_id: item.id, user: user, base_version: base_version, source: "rollback", broadcast: false)
       SkillFileManager.prune_empty_folders!(skill, directory)
     end
 
@@ -171,7 +171,7 @@ class SkillVersioner
     # refusal, which takes the whole rollback with it: writing to a file that
     # now belongs somewhere else, or recording a tree the target did not
     # describe, would be worse.
-    def place!(skill, item)
+    def place!(skill, item, user)
       item = VersionGuard.held.find(item.id)
       directories = []
       node = item.folder
@@ -193,13 +193,17 @@ class SkillVersioner
         next directory unless directory.is_archived?
 
         above.children.active.where("lower(name) = ?", directory.name.downcase).first ||
-          directory.tap { it.update!(parent: above, is_archived: false) }
+          directory.tap do
+            it.update!(parent: above, is_archived: false)
+            LibraryEvent.record!("restored", it, user: user, source: "rollback")
+          end
       end
       name = item.name
       if parent.content_items.active.where("lower(name) = ?", name.downcase).exists?
         name = ContentItem.sibling_name(library: item.library, folder_id: parent.id, name: name, label: "restored", hyphenated: true)
       end
       item.update!(folder: parent, name: name, is_archived: false)
+      LibraryEvent.record!("restored", item, user: user, source: "rollback")
       item.rebuild_index!
       item
     end

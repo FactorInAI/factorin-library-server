@@ -102,19 +102,24 @@ class ReachableLibraries
   # they reach whole, and in any other the granted folders with everything
   # under them. This is the one place an access source contributes what it
   # reaches; what a tree draws above these — the passages leading to them —
-  # VisibleLibrary derives, and no source writes. The prefix is compared with
-  # left() rather than LIKE so a "%" or "_" in a folder name is only ever
-  # itself.
+  # VisibleLibrary derives, and no source writes.
+  #
+  # What is under a granted folder is walked by parent, as EffectiveRole walks
+  # up, and never read off the cached paths: archived folders are in the
+  # answer, and one can share its path with the live folder that has taken its
+  # name since.
   def folders
     Folder.where(library_id: whole_ids)
       .or(Folder.where(<<~SQL.squish, user.id))
-        EXISTS (
-          SELECT 1 FROM library_grants
-          INNER JOIN library_memberships ON library_memberships.id = library_grants.library_membership_id
-          INNER JOIN folders granted ON granted.id = library_grants.folder_id
-          WHERE library_memberships.user_id = ?
-            AND granted.library_id = folders.library_id
-            AND (folders.id = granted.id OR left(folders.path, length(granted.path) + 1) = granted.path || '/')
+        folders.id IN (
+          WITH RECURSIVE granted AS (
+            SELECT library_grants.folder_id AS id FROM library_grants
+            INNER JOIN library_memberships ON library_memberships.id = library_grants.library_membership_id
+            WHERE library_memberships.user_id = ?
+            UNION
+            SELECT below.id FROM folders below INNER JOIN granted ON below.parent_id = granted.id
+          )
+          SELECT id FROM granted
         )
       SQL
   end

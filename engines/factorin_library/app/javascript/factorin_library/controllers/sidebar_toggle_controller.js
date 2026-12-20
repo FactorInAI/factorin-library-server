@@ -1,27 +1,30 @@
 import { Controller } from "@hotwired/stimulus"
 import { readSetting, writeSetting, removeSetting } from "factorin_library/storage"
 
-// Desktop file-browser sidebar: collapse/expand toggle + draggable width.
+// A column beside the page (FileBrowser::SidebarComponent): collapse/expand
+// toggle + draggable width on a desk, a drawer on a phone. The file browser's
+// tree is the start column; a page may add an end column of its own.
 //
-// Both properties persist per-user in browser storage (see factorin_library/storage) so the sidebar
-// reopens the way the user left it while navigating within the app:
+// Both properties persist per-user in browser storage (see factorin_library/storage), under
+// the key value ("sidebar" by default), so a column reopens the way the user left it while
+// navigating within the app:
 //
-//   sidebar:collapsed  "true" | "false"   — set by the hamburger ("menu bars") toggle.
-//                                            Default (unset) is expanded.
-//   sidebar:width      "<percent>"         — set by dragging the resize handle.
-//                                            Default (unset) is 30%.
+//   <key>:collapsed  "true" | "false"   — set by the toggle. Default (unset) is expanded.
+//   <key>:width      "<percent>"         — set by dragging the resize handle.
+//                                          Default (unset) is the width value, 30%.
 //
 // Persistence is scoped to a Turbo session. On a bare (non-Turbo) page load the
 // stored collapsed choice is cleared so the server's default_closed intent
 // (file_browser_closed, rendered as the .collapsed/.expanded class) wins again —
-// see `bareLoad` and connect(). Turbo Drive visits keep the in-session choice.
+// see `connectedKeys` and connect(). Turbo Drive visits keep the in-session choice.
 //
 // On a phone the <aside> is hidden and the sidebar opens as a drawer, a <dialog>
 // that borrows the sidebar's body while it is open and hands it back when it
 // closes, so the body (a tree, its frame and its stream) exists once on the
 // page. The resize handle is desktop-only.
 //
-//   <div data-controller="sidebar-toggle">
+//   <div data-controller="sidebar-toggle" data-sidebar-toggle-key-value="sidebar"
+//        data-sidebar-toggle-side-value="start">
 //     <aside data-sidebar-toggle-target="sidebar">
 //       <div data-sidebar-toggle-target="home"><div data-sidebar-toggle-target="body">…</div></div>
 //     </aside>
@@ -37,14 +40,19 @@ const MIN_WIDTH = 15
 const MAX_WIDTH = 60
 const COLLAPSED_WIDTH = "2rem"
 
-// True only for the first connect after a real document load. This module is
-// evaluated once per bare page load and reused across Turbo Drive visits (which
-// don't reload scripts), so it flips to false after the initial connect and
-// stays false for every subsequent Turbo navigation.
-let bareLoad = true
+// The keys whose first connect after a real document load has happened. This
+// module is evaluated once per bare page load and reused across Turbo Drive
+// visits (which don't reload scripts), so a key is added on its column's first
+// connect and stays for every subsequent Turbo navigation.
+const connectedKeys = new Set()
 
 export default class extends Controller {
   static targets = ["sidebar", "main", "handle", "home", "body", "drawer", "drawerBody"]
+  static values = {
+    key: { type: String, default: "sidebar" },
+    side: { type: String, default: "start" },
+    width: { type: Number, default: DEFAULT_WIDTH }
+  }
 
   connect() {
     if (!this.hasSidebarTarget) return
@@ -55,11 +63,11 @@ export default class extends Controller {
     // On a bare (non-Turbo) page load, drop the persisted choice so the server's
     // default_closed intent (the .collapsed/.expanded class) takes over. Turbo
     // Drive visits skip this and keep whatever the user toggled this session.
-    if (bareLoad) removeSetting("sidebar:collapsed")
-    bareLoad = false
+    if (!connectedKeys.has(this.keyValue)) removeSetting(this.#setting("collapsed"))
+    connectedKeys.add(this.keyValue)
 
     // Priority: stored user choice > server-rendered class default.
-    const stored = readSetting("sidebar:collapsed")
+    const stored = readSetting(this.#setting("collapsed"))
     const shouldCollapse = stored === null
       ? el.classList.contains("collapsed")
       : stored === "true"
@@ -108,10 +116,10 @@ export default class extends Controller {
   toggle() {
     if (this.sidebarTarget.classList.contains("collapsed")) {
       this.expand()
-      writeSetting("sidebar:collapsed", "false")
+      writeSetting(this.#setting("collapsed"), "false")
     } else {
       this.collapse()
-      writeSetting("sidebar:collapsed", "true")
+      writeSetting(this.#setting("collapsed"), "true")
     }
   }
 
@@ -164,7 +172,9 @@ export default class extends Controller {
   #resize(event) {
     if (!this.container) return
     const rect = this.container.getBoundingClientRect()
-    let percent = ((event.clientX - rect.left) / rect.width) * 100
+    // The start column grows from the container's left edge, the end one from its right.
+    const extent = this.sideValue === "end" ? rect.right - event.clientX : event.clientX - rect.left
+    let percent = (extent / rect.width) * 100
     percent = Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, percent))
     this.currentWidth = percent
     this.sidebarTarget.style.width = `${percent}%`
@@ -178,17 +188,21 @@ export default class extends Controller {
     this.sidebarTarget.style.transition = ""
 
     if (this.currentWidth != null) {
-      writeSetting("sidebar:width", this.currentWidth.toFixed(1))
+      writeSetting(this.#setting("width"), this.currentWidth.toFixed(1))
     }
     this.container = null
     this.currentWidth = null
   }
 
   #storedWidth() {
-    const value = parseFloat(readSetting("sidebar:width"))
+    const value = parseFloat(readSetting(this.#setting("width")))
     if (!isNaN(value) && value >= MIN_WIDTH && value <= MAX_WIDTH) {
       return `${value}%`
     }
-    return `${DEFAULT_WIDTH}%`
+    return `${this.widthValue}%`
+  }
+
+  #setting(name) {
+    return `${this.keyValue}:${name}`
   }
 }

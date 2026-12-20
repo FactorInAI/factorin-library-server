@@ -27,7 +27,6 @@ module ContentItemUploading
 
   # kind:        singular label for flash copy ("note")
   # retry_path:  where to send the user when the batch is rejected outright
-  # index_path:  destination when the batch created nothing
   # destination: ->(record) { path } for the last markdown record created; an
   #              attachment's is its own page, whichever form it came through
   #
@@ -35,7 +34,7 @@ module ContentItemUploading
   # created record back; everything else is stored as an attachment without
   # being yielded, and handed to the host's after_attachment_uploaded
   # (ContentItemControl). Only a file with no usable name is skipped.
-  def import_uploaded_files(kind:, retry_path:, index_path:, destination:)
+  def import_uploaded_files(kind:, retry_path:, destination:)
     files = Array(params[:files]).compact_blank
 
     if files.empty?
@@ -91,7 +90,7 @@ module ContentItemUploading
       notice += " #{t("factorin_library.flash.content_item_uploading.stored", count: attached)}"
     end
 
-    navigate_or_redirect(upload_landing_path(last_record, destination) || index_path, notice: notice)
+    navigate_or_redirect(upload_landing_path(last_record, destination) || library_root_path(current_library.slug), notice: notice)
   rescue => e
     Rails.logger.error("#{kind.capitalize} upload failed: #{e.message}")
     navigate_or_redirect(retry_path, alert: e.message)

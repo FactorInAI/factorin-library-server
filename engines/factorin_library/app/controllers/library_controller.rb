@@ -8,7 +8,7 @@
 # the page URL too is what lets `[b](b.md)` beside
 # `a.md` resolve in the browser whatever kind b.md turns out to be. A kind is a
 # filter over the root and a thing you can make there, never a place, so the
-# listings and the forms hang off the root with ?kind= instead.
+# forms and the pickers' search hang off the root with ?kind= instead.
 #
 # Nothing renders here: this resolves what was asked for and hands the request
 # to the controller that already draws or changes it, rewriting the glob into
@@ -87,7 +87,8 @@ class LibraryController < FactorinLibrary::ApplicationController
   # the skill.
   SKILL_FILE_MODES = %w[new_file create_file upload_file].freeze
 
-  # And what the root answers, by the same rule. Making a thing, searching for
+  # And what the root answers, by the same rule. A kind narrows a verb (make
+  # one, search for one) and is no page of its own. Making a thing, searching for
   # one and uploading a batch are verbs on the library, so they are modes on its
   # address rather than names claimed beside it — which is what leaves a person
   # free to have a folder called "new" or "search".
@@ -95,9 +96,14 @@ class LibraryController < FactorinLibrary::ApplicationController
   # The form these open picks its own tab with ?form=, not ?mode=: the verb here
   # is "new", and which tab of the new form you land on is the form's business.
   ROOT_MODES = {
-    "GET" => {nil => :index, "new" => :new, "search" => :search},
+    "GET" => {nil => :index, "new" => :new, "search" => :search, "activity" => :activity},
     "POST" => {nil => :create, "upload" => :upload}
   }.freeze
+
+  # What the root answers about the library as a whole, as
+  # LibraryRootController's own actions. Search is a person's page, where a
+  # kind is a filter; the pickers ask a kind's controller for it as JSON.
+  LIBRARY_ACTIONS = {index: :show, activity: :activity, search: :search}.freeze
 
   # ── The root ─────────────────────────────────────────────────────────────
   #
@@ -151,14 +157,20 @@ class LibraryController < FactorinLibrary::ApplicationController
     action = ROOT_MODES.dig(request.request_method, params[:mode].presence)
     return render_not_found unless action
 
-    # Nothing asked of the root and no kind to narrow it: the library's own page.
-    if action == :index && params[:kind].blank?
-      return render_not_found unless member_may_ask?(LibraryRootController, :show)
+    library_action = LIBRARY_ACTIONS[action] if library_wide?(action)
+    if library_action
+      return render_not_found unless member_may_ask?(LibraryRootController, library_action)
 
-      return dispatch_to(LibraryRootController, :show)
+      return dispatch_to(LibraryRootController, library_action)
     end
 
     dispatch_kind(action)
+  end
+
+  # Asked of the library as a whole rather than of one kind's controller: any
+  # verb with no kind, and a person's search with or without one.
+  def library_wide?(action)
+    params[:kind].blank? || (action == :search && !request.format.json?)
   end
 
   def dispatch_kind(action)

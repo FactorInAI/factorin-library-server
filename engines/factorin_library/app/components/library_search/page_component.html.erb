@@ -1,0 +1,49 @@
+<%# The form and the kinds load the page pane and keep its address, so the
+    tree beside it stays as it is and a search can be linked to. %>
+<div class="p-6 space-y-4">
+  <%= render Ui::PageHeaderComponent.new(title: t("factorin_library.search.heading"),
+        parent: {label: library.name, path: helpers.library_root_path(library.slug)}) %>
+
+  <%= form_with url: helpers.library_root_path(library.slug), method: :get, html: {role: "search"},
+        class: "flex items-center gap-2", data: {controller: "search-field", turbo_frame: "main_content", turbo_action: "advance"} do %>
+    <%= hidden_field_tag :mode, "search", id: nil %>
+    <% if kind %><%= hidden_field_tag :kind, kind, id: nil %><% end %>
+    <%= search_field_tag :q, query, class: "form-control flex-1", autofocus: true,
+          placeholder: t("factorin_library.search.placeholder"),
+          aria: {label: t("factorin_library.search.heading")}, data: {action: "search->search-field#cleared"} %>
+    <%= submit_tag t("factorin_library.search.submit"), name: nil, class: "btn btn-primary" %>
+  <% end %>
+
+  <nav class="flex flex-wrap items-center gap-1" aria-label="<%= t("factorin_library.search.kinds") %>">
+    <% filters.each do |(each, label)| %>
+      <%= link_to label, search_path(q: query, kind: each), class: filter_classes(each),
+            aria: {current: ("page" if each == kind)}, data: {turbo_frame: "main_content", turbo_action: "advance"} %>
+    <% end %>
+  </nav>
+
+  <% if asked? %>
+    <% if results.empty? %>
+      <%= render Ui::EmptyStateComponent.new(message: t("factorin_library.search.none")) %>
+    <% else %>
+      <ul role="list" class="list-none divide-y divide-border border-t border-border">
+        <% results.each do |result| %>
+          <li class="py-3 space-y-1">
+            <%= link_to page_path(result), class: "flex items-center gap-1.5 min-w-0 no-underline hover:underline", data: {turbo_frame: "main_content", turbo_action: "advance"} do %>
+              <span class="shrink-0"><%= render icon_for(result) %></span>
+              <span class="truncate font-medium"><%= record_of(result).path %></span>
+            <% end %>
+            <% result.matches.each do |match| %>
+              <p class="flex gap-3 ps-6 text-body-sm text-muted-foreground">
+                <span class="shrink-0 font-mono text-disabled-foreground"><%= label_for(match) %></span>
+                <span class="min-w-0 break-words"><%= match.text %></span>
+              </p>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+      <% if capped? %>
+        <p class="text-body-sm text-muted-foreground"><%= t("factorin_library.search.capped", count: LibrarySearcher::MAX_RESULTS) %></p>
+      <% end %>
+    <% end %>
+  <% end %>
+</div>

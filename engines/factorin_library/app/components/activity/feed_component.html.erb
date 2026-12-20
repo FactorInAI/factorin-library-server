@@ -1,0 +1,8 @@
+<%= turbo_frame_tag frame_id, **frame_attributes do %>
+  <%= render Ui::FeedComponent.new(bare: continuation?, flush: true, empty_message: t("factorin_library.activity.empty")) do |feed| %>
+    <% entries.each do |entry| %>
+      <% feed.with_row { render entry } %>
+    <% end %>
+    <% feed.with_continuation { older_frame } if older? %>
+  <% end %>
+<% end %>

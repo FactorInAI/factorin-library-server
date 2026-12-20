@@ -122,14 +122,12 @@ class LibraryControllerTest < ActionDispatch::IntegrationTest
 
   # ── The root ─────────────────────────────────────────────────────────────
 
-  # The listing is a view over the library, so a kind nobody holds is not a
-  # page — and neither is a word that only looks like one.
-  test "a kind the library has no listing for is not found" do
-    get library_root_url(@library.slug, kind: "skill_file")
-    assert_response :not_found
-
-    get library_root_url(@library.slug, kind: "nonsense")
-    assert_response :not_found
+  # A kind narrows a verb and is no page of its own.
+  test "the root with a kind and no verb is not found" do
+    %w[note skill_file nonsense].each do |kind|
+      get library_root_url(@library.slug, kind: kind)
+      assert_response :not_found
+    end
   end
 
   test "the form that makes something asks which kind" do

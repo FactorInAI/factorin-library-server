@@ -15,11 +15,11 @@ class Ui::PageHeaderComponent < FactorinLibrary::Component
   # Inline content only — badges, links, separators — laid out as a wrapping
   # row so the pieces space themselves.
   #
-  # The two slots also change the header's height, which is the point of them
-  # being slots rather than a caller's own markup. A one-line header is a fixed
-  # 64px row; a header with either is a block on its own rhythm, and because
-  # every page with such a line renders through here, moving between them does
-  # not shift everything below the header.
+  # The two slots also change the header's layout, which is the point of them
+  # being slots rather than a caller's own markup. A one-line header is the
+  # title's height, which no action outgrows; a header with either is a block
+  # on its own rhythm, and because every page with such a line renders through
+  # here, moving between them does not shift everything below the header.
   renders_one :subhead
 
   # parent — the breadcrumb, when the page is one of a kind that has a home:
@@ -35,8 +35,8 @@ class Ui::PageHeaderComponent < FactorinLibrary::Component
 
   def stacked? = prehead? || subhead?
 
-  # The fixed row only applies to a one-line header. A stacked one sizes
-  # itself and `py-4` gives it the same top and bottom on every page.
+  # A stacked header sizes itself, and `py-4` gives it the same top and
+  # bottom on every page.
   #
   # Below `sm` the actions drop under the title block instead of sharing the
   # row: three buttons beside an 80px mark and a title on a phone would leave
@@ -45,7 +45,7 @@ class Ui::PageHeaderComponent < FactorinLibrary::Component
     if stacked?
       "flex flex-col gap-4 py-4 sm:flex-row sm:items-start sm:justify-between"
     else
-      "flex flex-wrap items-center justify-between gap-x-4 gap-y-2 min-h-16"
+      "flex flex-wrap items-center justify-between gap-x-4 gap-y-2"
     end
   end
 end

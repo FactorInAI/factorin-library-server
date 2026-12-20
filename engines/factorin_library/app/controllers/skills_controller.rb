@@ -6,7 +6,6 @@
 # answered by a module it includes through the :skills_controller load hook.
 class SkillsController < FactorinLibrary::ApplicationController
   include ContentItemControl
-  include ContentKindIndex
   include FolderDestination
   # After FolderDestination: ContentMoving overrides its default_destination_folder_id.
   include ContentMoving
@@ -20,13 +19,11 @@ class SkillsController < FactorinLibrary::ApplicationController
   # Version history goes with reading (ContentAccess#histories?), so a
   # rollback is a write like any other. git_sync stays the library role's: a
   # mirror connects a credential, which is the library's.
-  grant_scoped_reads :show, :download, :index
+  grant_scoped_reads :show, :download
   grant_scoped_writes :new, :create, :upload, :edit, :update, :destroy, :move, :rollback_version
   # A sync writes as the system, so the person asking for one is asked here
   # (RoleGuard asks every other write in its service).
   before_action -> { require_role_permits(:edit) }, only: [:git_sync]
-
-  def index = render_content_index(:skill, SkillIndex)
 
   def show
     return unless set_content_access(@skill)

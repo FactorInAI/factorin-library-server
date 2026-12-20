@@ -18,6 +18,7 @@ module ContentItems
       "a file whose name and body are about the words ranks above one that mentions them once. " \
       "Each result comes with its id and the lines that matched, the way grep would; a file whose NAME matches comes back too, " \
       "which is the only way to find an attachment — an image or PDF has no text to search. " \
+      "A skill is found as a whole: a match in any of its files returns the skill once, with the file each line is in. " \
       "exact: true finds the query as a literal string instead, unranked. " \
       "frontmatter narrows it to files whose frontmatter carries each key: value given, with or without a query. " \
       "Use it whenever you would otherwise guess at a name or assume something does not exist; " \
@@ -36,15 +37,15 @@ module ContentItems
         folder_id: {type: "string", description: "Restrict the search to this folder and everything under it"},
         kinds: {
           type: "array",
-          items: {type: "string", enum: %w[note prompt attachment]},
-          description: "Restrict to these kinds (default: all). Attachments match by name only."
+          items: {type: "string", enum: LibrarySearcher::KINDS},
+          description: "Restrict to these kinds (default: all). note, prompt and attachment are files outside any skill; skill is the skills. Attachments match by name only."
         },
         limit: {type: "integer", description: "Maximum items to return (default and maximum 50)"}
       }
     )
-    # The matches as data: each file once, with the library it is in and the
-    # lines that matched, or the frontmatter fields. A file matched by name
-    # alone has neither.
+    # The matches as data: each file or skill once, with the library it is in
+    # and the lines that matched, or the frontmatter fields; a skill's carry
+    # the file they are in. A file matched by name alone has neither.
     output_schema(
       properties: {
         results: {
@@ -63,6 +64,7 @@ module ContentItems
                   properties: {
                     line: {type: "integer", description: "The body's line the match is on"},
                     field: {type: "string", description: "Instead of a line: the frontmatter field whose value matched"},
+                    file: {type: "string", description: "In a skill: the file the match is in, its path inside the skill"},
                     text: {type: "string"}
                   },
                   required: %w[text]
@@ -104,6 +106,7 @@ module ContentItems
             kinds: kinds&.map(&:to_s),
             limit: cap,
             items: granted_items(server_context, place),
+            folders: granted_folders(server_context, place),
             exact: exact == true,
             frontmatter: filters
           ).call.map { |result| [place, result] }
@@ -138,6 +141,15 @@ module ContentItems
     end
     private_class_method :granted_items
 
+    # And the folders those grants reach, which decide the skills a match is
+    # found as.
+    def self.granted_folders(ctx, library)
+      return nil if ctx.reachable.whole?(library)
+
+      ctx.reachable.folders.where(library_id: library.id)
+    end
+    private_class_method :granted_folders
+
     def self.interleave(lists)
       depth = lists.map(&:length).max || 0
       (0...depth).flat_map { |i| lists.filter_map { |list| list[i] } }
@@ -145,9 +157,12 @@ module ContentItems
     private_class_method :interleave
 
     def self.structured(library, result)
-      item = result.content_item
-      {library: library.slug, id: item.id, kind: item.kind, path: item.path,
-       matches: result.matches.map { |match| match.field ? {field: match.field, text: match.text} : {line: match.line_number, text: match.text} }}
+      record = result.skill || result.content_item
+      {library: library.slug, id: record.id, kind: result.skill? ? "skill" : record.kind, path: record.path,
+       matches: result.matches.map do |match|
+         where = match.field ? {field: match.field} : {line: match.line_number}
+         {**(match.file ? {file: match.file} : {}), **where, text: match.text}
+       end}
     end
     private_class_method :structured
 
@@ -162,11 +177,12 @@ module ContentItems
       return "No content matches #{asked} in #{searched}." if results.empty?
 
       results.flat_map { |(library, result)|
-        item = result.content_item
+        record = result.skill || result.content_item
         where = label ? "#{library.slug}:" : ""
-        header = "#{where}#{item.path}  (#{item.kind} #{item.id})"
+        header = "#{where}#{record.path}  (#{result.skill? ? "skill" : record.kind} #{record.id})"
         [header] + result.matches.map { |match|
-          match.field ? "  frontmatter #{match.field}: #{match.text}" : "  #{match.line_number}: #{match.text}"
+          file = match.file ? "#{match.file} " : ""
+          match.field ? "  #{file}frontmatter #{match.field}: #{match.text}" : "  #{file}#{match.line_number}: #{match.text}"
         }
       }.join("\n")
     end

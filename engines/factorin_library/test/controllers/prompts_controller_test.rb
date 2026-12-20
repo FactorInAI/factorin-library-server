@@ -156,7 +156,7 @@ class PromptsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "should search prompts" do
-    get search_prompts_url(format: :json), params: {q: @prompt.name}
+    get search_prompts_url, params: {q: @prompt.name}, as: :json
     assert_response :success
 
     json_response = JSON.parse(@response.body)
@@ -165,7 +165,7 @@ class PromptsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "should return empty array when no prompts match search" do
-    get search_prompts_url(format: :json), params: {q: "nonexistent prompt title"}
+    get search_prompts_url, params: {q: "nonexistent prompt title"}, as: :json
     assert_response :success
 
     json_response = JSON.parse(@response.body)

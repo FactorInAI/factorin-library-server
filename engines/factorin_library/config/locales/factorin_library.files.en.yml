@@ -70,16 +70,6 @@ en:
         replaced: "The file you opened was moved or archived, and another file is at this address now."
         saved_by: "%{name} saved version %{version} through %{source}."
         arrived: "Version %{version} arrived through %{source}."
-      # A kind's listing (content_items/index).
-      index:
-        title: "%{library} · %{kinds}"
-        library: "Library"
-        empty: "No %{kinds} yet."
-        filter_placeholder:
-          skill: "Find a skill…"
-          prompt: "Find a prompt…"
-          note: "Find a note…"
-          attachment: "Find an attachment…"
     notes:
       new:
         destination: "Destination folder"

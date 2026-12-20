@@ -30,6 +30,7 @@ import JsonSchemaEditorController from "factorin_library/controllers/json_schema
 import LicenseSelectorController from "factorin_library/controllers/license_selector_controller"
 import ListboxController from "factorin_library/controllers/listbox_controller"
 import NavigateToController from "factorin_library/controllers/navigate_to_controller"
+import SearchFieldController from "factorin_library/controllers/search_field_controller"
 import PopoverController from "factorin_library/controllers/popover_controller"
 import PrintController from "factorin_library/controllers/print_controller"
 import PrintFrameController from "factorin_library/controllers/print_frame_controller"
@@ -68,6 +69,7 @@ application.register("json-schema-editor", JsonSchemaEditorController)
 application.register("license-selector", LicenseSelectorController)
 application.register("listbox", ListboxController)
 application.register("navigate-to", NavigateToController)
+application.register("search-field", SearchFieldController)
 application.register("popover", PopoverController)
 application.register("print", PrintController)
 application.register("print-frame", PrintFrameController)

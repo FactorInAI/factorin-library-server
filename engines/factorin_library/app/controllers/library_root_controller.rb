@@ -1,12 +1,11 @@
 # frozen_string_literal: true
 
-# The library's own page, at /:library_slug: its name, and a recap of each
-# kind of thing in it, the most recently changed first, each with the way to
-# the kind's whole list and to making one.
+# The library's own page, at /:library_slug: its name and what happened in it
+# lately (LibraryActivity). What is in it is the tree's to show.
 #
 # One page for every member. A role that reaches the whole library sees all
-# of it; a custom member sees the same page over the rows their grants let
-# them open (ReachableLibraries#index_rows), the same scope the tree reads.
+# of its activity; a custom member sees what their grants let them open
+# (ReachableLibraries), the same scope the tree reads.
 #
 # A host that serves a library root without a slug in the URL answers for a
 # request that names no library (#no_library), through the
@@ -25,18 +24,7 @@ class LibraryRootController < FactorinLibrary::ApplicationController
   include LibraryPaths
   include HostCalls
 
-  grant_scoped_reads :show
-
-  # How many of each kind the recap shows.
-  RECAP = 5
-
-  # The kinds the page recaps, in the order the tree's menu offers them.
-  KINDS = {
-    "attachment" => AttachmentIndex,
-    "note" => NoteIndex,
-    "prompt" => PromptIndex,
-    "skill" => SkillIndex
-  }.freeze
+  grant_scoped_reads :show, :activity, :search
 
   def show
     # A slug in the URL is the authority for which library this is: one that
@@ -45,23 +33,47 @@ class LibraryRootController < FactorinLibrary::ApplicationController
     return no_library if current_library.nil?
     return render_not_found unless current_library_reachable?
 
-    @sections = KINDS.map { |kind, index_class| section_for(kind, index_class) }
+    @activity = LibraryActivity.for(current_user, current_library).page
     @admin = !!current_membership&.library_role&.manages?
+  end
+
+  # GET /:library_slug?mode=activity&before=T, handed over by
+  # LibraryController: a page of the library's activity, drawn into its frame,
+  # older than the time given or the newest.
+  def activity
+    return render_not_found unless current_library && current_library_reachable?
+
+    before = activity_before
+    return render_not_found if before.nil? && params[:before].present?
+
+    page = LibraryActivity.for(current_user, current_library).page(before: before)
+    render Activity::FeedComponent.new(library: current_library, page: page, before: before), layout: false
+  end
+
+  # GET /:library_slug?mode=search&q=…&kind=…, handed over by
+  # LibraryController: the library searched as factorin_search searches it,
+  # ranked, a kind narrowing it, and with a kind and no words every file of
+  # that kind by name. A custom member searches what their grants reach.
+  def search
+    return render_not_found unless current_library && current_library_reachable?
+
+    @query = params[:q].to_s.strip
+    @kind = params[:kind].presence_in(LibrarySearch::PageComponent::KINDS)
+    reachable = ReachableLibraries.for(current_user)
+    granted = !reachable.whole?(current_library)
+    items = reachable.content_items.where(library_id: current_library.id) if granted
+    folders = reachable.folders.where(library_id: current_library.id) if granted
+    @results = LibrarySearcher.new(library: current_library, query: @query, kinds: @kind, items: items, folders: folders).call
   end
 
   private
 
-  # One kind's recap: how many the library holds, counted before the recap
-  # caps the list, and the most recent of them.
-  def section_for(kind, index_class)
-    scope = index_class.active.where(library_id: current_library.id)
-    # The library's own files: a mirror's are set aside, and a skill's have no
-    # row here at all. A mirrored skill is still a skill.
-    scope = scope.outside_mirrors unless kind == "skill"
-    rows = ReachableLibraries.for(current_user).index_rows(scope, current_library,
-      by: (kind == "skill") ? :folder_id : :content_item_id)
-
-    {kind: kind, count: rows.count, records: rows.order(updated_at: :desc).limit(RECAP).to_a}
+  # The time the activity asked for ends before, nil for none or for one no
+  # page was ever addressed by.
+  def activity_before
+    Time.iso8601(params[:before].to_s)
+  rescue ArgumentError
+    nil
   end
 
   ActiveSupport.run_load_hooks(:library_root_controller, self)

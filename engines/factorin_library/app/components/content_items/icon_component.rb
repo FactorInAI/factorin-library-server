@@ -72,18 +72,6 @@ class ContentItems::IconComponent < FactorinLibrary::Component
     @mono = mono
   end
 
-  # The icon for a row of a kind's index table (NoteIndex, SkillIndex, …),
-  # which is what the library's page and a kind's listing draw their rows
-  # from. Not every index carries every column, so the row is asked rather
-  # than assumed. A skill's row stands for a folder.
-  def self.for_index(row, kind:)
-    kind = kind.to_s
-    new(
-      filename: row.name, kind: kind, folder: kind == "skill", item: row,
-      ai_status: row.ai_status
-    )
-  end
-
   attr_reader :filename, :kind, :item, :ai_status
 
   def folder? = @folder

@@ -269,16 +269,25 @@ class Folder < ApplicationRecord
   #
   # Inside a mirror the host writes back, archiving is a change to its
   # repository like any other, made through the host's writer
-  # (MirrorReadOnly.write), which `source:`, `attribution:` and `message:`
-  # are for.
+  # (MirrorReadOnly.write), which reads `source:`, `attribution:` and
+  # `message:`. The first two are also what the library's activity says of
+  # the archive (LibraryEvent), one row for the folder and all it held.
   def archive!(from_git_sync: false, user: nil, source: nil, attribution: nil, message: nil)
-    RoleGuard.authorize!(library, :archive, actor: user, record: self) unless from_git_sync
     MirrorReadOnly.write(of: self, user: user, source: source, attribution: attribution, message: message,
       from_git_sync: from_git_sync) do
-      MirrorReadOnly.assert_removable!(self, from_git_sync: from_git_sync)
-
       transaction do
+        # Held and read again before anything is asked of it: a folder moved
+        # since it was loaded is archived only by someone who may archive it
+        # where it is now, and of two requests archiving it at once the
+        # second finds it archived and records nothing.
+        lock!(VersionGuard::LOCK)
+        RoleGuard.authorize!(library, :archive, actor: user, record: self) unless from_git_sync
+        MirrorReadOnly.assert_removable!(self, from_git_sync: from_git_sync)
+
         update!(is_archived: true)
+        if saved_change_to_is_archived? && !from_git_sync
+          LibraryEvent.record!("archived", self, user: user, source: source, attribution: attribution)
+        end
         archive_descendants
       end
     end

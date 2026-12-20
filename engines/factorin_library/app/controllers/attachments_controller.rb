@@ -4,10 +4,10 @@
 # they are facts about a file rather than about its bytes.
 #
 # Nothing here is public, and every action answers for one record
-# (GrantScoped): #index lists only what the person can open, #show and
-# #download ask ContentAccess, which answers 404 unless the member's library
-# role or a LibraryGrant on an enclosing folder reads the file, and a write
-# asks the same of the file or of the folder it is going into.
+# (GrantScoped): #show and #download ask ContentAccess, which answers 404
+# unless the member's library role or a LibraryGrant on an enclosing folder
+# reads the file, and a write asks the same of the file or of the folder it
+# is going into.
 #
 # #new is an upload form rather than a chooser, because there is nothing to
 # choose: you cannot type an attachment into existence the way you can a note.
@@ -23,18 +23,14 @@ class AttachmentsController < FactorinLibrary::ApplicationController
   include ContentAccessControl
   include LibraryPaths
   include ContentItemUploading
-  include ContentKindIndex
   include StaleSaves
 
   before_action :set_attachment, only: [:show, :download, :edit, :update, :move, :destroy]
   # The actions that answer for one record, and so for a member's role on it
   # (GrantScoped): a custom member reaches these and nothing else here, and a
   # write is open to anyone a grant lets write in the folder.
-  grant_scoped_reads :show, :download, :index
+  grant_scoped_reads :show, :download
   grant_scoped_writes :new, :create, :edit, :update, :move, :destroy
-
-  # The library page's "View all", as for every other kind.
-  def index = render_content_index(:attachment, AttachmentIndex)
 
   def new
     set_editing_access
@@ -51,7 +47,6 @@ class AttachmentsController < FactorinLibrary::ApplicationController
     import_uploaded_files(
       kind: "note",
       retry_path: new_attachment_path(folder_id: params[:folder_id]),
-      index_path: library_root_path(current_library.slug),
       destination: ->(note) { note_path(note) }
     ) do |name:, body:, frontmatter:|
       NoteManager.create!(

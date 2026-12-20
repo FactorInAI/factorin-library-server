@@ -1,5 +1,5 @@
-<% unless bare? %><div class="h-4 bg-card"></div><% end %>
-<% if rows.any? || bare? %>
+<% if spaced? %><div class="h-4 bg-card"></div><% end %>
+<% if rows.any? || continuation? || bare? %>
   <ul role="list" class="<%= list_classes %>">
     <% rows.each do |row| %>
       <%= row %>
@@ -7,12 +7,12 @@
   </ul>
   <%= continuation %>
   <% if pagination? %>
-    <div class="border-t border-border bg-background px-4 py-3 text-body-sm sm:px-6">
+    <div class="border-t border-border px-4 py-3 text-body-sm sm:px-6">
       <%= pagination %>
     </div>
   <% end %>
 <% else %>
-  <div class="bg-background px-4 sm:px-6">
+  <div class="px-4 sm:px-6">
     <%= render Ui::EmptyStateComponent.new(message: @empty_message, variant: :panel) %>
   </div>
 <% end %>

@@ -7,7 +7,6 @@
 class NotesController < FactorinLibrary::ApplicationController
   include ContentItemControl
   include ContentItemUploading
-  include ContentKindIndex
   include FolderDestination
   # After FolderDestination: ContentMoving overrides its default_destination_folder_id.
   include ContentMoving
@@ -24,12 +23,8 @@ class NotesController < FactorinLibrary::ApplicationController
   # The actions that answer for one record, and so for a member's role on it
   # (GrantScoped): a custom member reaches these and nothing else here, and a
   # write is open to anyone a grant lets write in the folder.
-  # #index lists only the rows the person can open (ContentKindIndex).
-  grant_scoped_reads :show, :download, :read, :index
+  grant_scoped_reads :show, :download, :read
   grant_scoped_writes :new, :create, :upload, :edit, :update, :destroy, :move, :convert, :accept
-
-  # The library's notes, narrowed to what the person reaches.
-  def index = render_content_index(:note, NoteIndex)
 
   def create
     @note = @content_item_record = NoteManager.create!(
@@ -80,7 +75,6 @@ class NotesController < FactorinLibrary::ApplicationController
     import_uploaded_files(
       kind: "note",
       retry_path: new_note_path,
-      index_path: notes_path,
       destination: ->(note) { note_path(note) }
     ) do |name:, body:, frontmatter:|
       # A `license:` key stays in the file's own frontmatter: a note has no

@@ -32,7 +32,7 @@
     data-action="contextmenu->context-menu#showMenu"
     data-context-menu-items-value='<%= context_menu_data.to_json %>'<% end %>>
   <% if folder? %>
-    <div class="[details:not([open])~*_&]:hidden <%= draggable? ? 'drag-handle' : '' %> <%= 'flex-1 flex flex-col' if is_root? %>">
+    <div class="[details:not([open])~*_&]:hidden <%= draggable? ? 'drag-handle' : '' %> <%= root_zone_classes if is_root? %>">
       <%# Folder node: the row, then the <details> that holds whether the folder
           is open, then its children.
 
@@ -144,6 +144,17 @@
                 key_path: child_key_path
               ) %>
             <% end %>
+          <% end %>
+          <%# An empty library's root says it takes files: the root zone wears
+              its dashed line at rest (root_zone_classes), and the space below
+              the root's row is its picker, landing in tree-upload as a drop
+              does. %>
+          <% if empty_root_upload? %>
+            <label class="relative z-10 flex-1 flex flex-col items-center justify-center gap-3 p-6 min-h-40 text-center cursor-pointer">
+              <%= render Ui::IconComponent.new(:arrow_line_down, class: "text-headline-lg text-disabled-foreground") %>
+              <span class="text-body-sm text-muted-foreground"><%= t("factorin_library.file_browser.empty_drop") %></span>
+              <input type="file" multiple class="sr-only" data-action="change->tree-upload#choose">
+            </label>
           <% end %>
         </div>
       <% end %>

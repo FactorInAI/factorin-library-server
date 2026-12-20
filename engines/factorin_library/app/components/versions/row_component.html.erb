@@ -29,7 +29,7 @@
 
   <% row.with_title do %>
     <span class="inline-flex min-w-0 flex-wrap items-center gap-2">
-      <span><%= t("factorin_library.versions.verb_via", verb: verb) %></span>
+      <span><%= headline %></span>
       <%= render Versions::SourceBadgeComponent.new(record: version, variant: "badge") %>
     </span>
   <% end %>
@@ -64,7 +64,7 @@
   <% end %>
 
   <% row.with_actions do %>
-    <% if version.diff.present? %>
+    <% if changes? %>
       <button type="button"
          class="btn btn-secondary btn-xs"
          data-action="resource-viewer#fetchDiff"

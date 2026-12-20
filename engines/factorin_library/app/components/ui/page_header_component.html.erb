@@ -15,8 +15,9 @@
         <% if parent %>
           <%# Quiet at rest, underlined on hover: the header breadcrumb's own
               link contract, at the h1's size because it is part
-              of the h1. The separator fades rather than shrinks. %>
-          <%= link_to parent[:label], parent[:path], class: "shrink-0 no-underline hover:underline" %>
+              of the h1. The separator fades rather than shrinks. Inside a
+              frame it advances the address with the frame. %>
+          <%= link_to parent[:label], parent[:path], class: "shrink-0 no-underline hover:underline", data: {turbo_action: "advance"} %>
           <span class="shrink-0 opacity-50" aria-hidden="true">/</span>
         <% end %>
         <span class="truncate"><%= @title %></span>

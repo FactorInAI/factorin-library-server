@@ -11,11 +11,14 @@
 # lines sit more evenly beside the words they label. A glyph serves one role
 # or the other; one that would serve both is two names. Madmin's Icons page
 # lists the two weights apart.
+archive regular
 arrow-circle-right regular
+arrow-counter-clockwise regular
 arrow-down
 arrow-line-down regular
 arrow-right
 arrow-square-out regular
+arrows-clockwise regular
 arrows-left-right regular
 bell regular
 brackets-curly regular
@@ -33,6 +36,7 @@ copy regular
 currency-circle-dollar
 dots-six-vertical regular
 download-simple regular
+eyeglasses regular
 file
 file-arrow-up regular
 file-code
@@ -51,6 +55,7 @@ image
 info
 lightning
 list regular
+list-bullets regular
 lock
 magic-wand
 magnifying-glass regular

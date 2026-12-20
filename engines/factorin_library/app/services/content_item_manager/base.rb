@@ -230,8 +230,8 @@ module ContentItemManager
       # announces the change itself, once its own transaction has committed.
       #
       # source:, attribution:, message: who the archive is by, as a write's
-      # are. An archive writes no version, so only a mirror's writer reads
-      # them (MirrorReadOnly.write).
+      # are. An archive writes no version, so its record is a LibraryEvent, and
+      # a mirror's writer reads them too (MirrorReadOnly.write).
       def archive!(item_id:, user: nil, base_version: nil, broadcast: true, source: nil, attribution: nil, message: nil)
         item = nil
         writing_item(item_id, scope: ContentItem, user: user, source: source, attribution: attribution, message: message) do
@@ -242,6 +242,9 @@ module ContentItemManager
             assert_editable!(item, false)
             VersionGuard.hold!(item, base_version)
             item.update!(is_archived: true)
+            if item.saved_change_to_is_archived?
+              LibraryEvent.record!("archived", item, user: user, source: source, attribution: attribution)
+            end
             reindex!(item)
           end
         end

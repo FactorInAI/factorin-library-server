@@ -1,0 +1,3 @@
+<% content_for :title, t("factorin_library.search.title", library: current_library.name) %>
+
+<%= render LibrarySearch::PageComponent.new(library: current_library, query: @query, kind: @kind, results: @results) %>

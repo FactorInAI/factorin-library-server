@@ -21,30 +21,13 @@ class LibraryPagesTest < ActionDispatch::IntegrationTest
 
   def page(node, **) = LibraryPathBuilder.page_path(node, library: @library.slug, **)
 
-  test "a member reads the library's own page, with a section per kind" do
+  test "a member reads the library's own page, with its activity" do
     sign_in @admin
     get library_root_path(@library.slug)
 
     assert_response :success
     assert_select "h1", text: "Reading room"
-    %w[Attachments Notes Prompts Skills].each do |title|
-      assert_select "section", text: /#{title}/
-    end
-    assert_select "a[href=?]", page(@prompt)
-  end
-
-  test "a member reads each kind's list" do
-    sign_in @admin
-
-    {"note" => @note, "prompt" => @prompt, "attachment" => @attachment}.each do |kind, record|
-      get library_root_path(@library.slug, kind: kind)
-      assert_response :success, "the #{kind} list"
-      assert_select "a[href=?]", page(record)
-    end
-
-    get library_root_path(@library.slug, kind: "skill")
-    assert_response :success
-    assert_select "*", text: /tidy-notes/
+    assert_select "turbo-frame#library_activity a[href=?]", page(@prompt)
   end
 
   test "a member reads a folder's page" do

@@ -3,7 +3,9 @@
 require "cgi"
 
 # Keeps the links written in bodies true across a move or rename inside a
-# library.
+# library, and records the move or rename itself (LibraryEvent): every one a
+# person or an agent makes passes through here, and a sync, which records its
+# own, does not.
 #
 #   LinkRewriter.around(moved, user: current_user) { item.update!(folder: other) }
 #
@@ -115,6 +117,7 @@ class LinkRewriter
     @own_named = before.delete(@moved) if @own
     result = yield
     @to = current_path
+    record_event!
     rewritten = rewrite!(before)
     stale = before.keys.map(&:id) - rewritten
     LinkProjector.reapply!(stale)
@@ -152,6 +155,15 @@ class LinkRewriter
     else :move
     end
     MESSAGES.fetch(kind)
+  end
+
+  # The act, once the path has changed: a rename where the file or folder
+  # stayed in its place, a move otherwise.
+  def record_event!
+    return if @from.to_s == @to.to_s
+
+    action = (File.dirname(@from.to_s) == File.dirname(@to.to_s)) ? "renamed" : "moved"
+    LibraryEvent.record!(action, @moved, user: @user, source: @source, attribution: @attribution, from: @from, to: @to)
   end
 
   # Everything a link could name that moves with `moved`: [item ids, folder ids].
