@@ -2,7 +2,7 @@
 
 A library your agents read and write: notes, prompts, skills and files in folders, with every version kept, served over MCP to Claude, Codex, Cursor and any other AI app that connects with a token, and in the browser to the people you invite. This is the server you run yourself: a Rails app with PostgreSQL and nothing else.
 
-[![Watch the FactorIn library server demo](docs/demo-video.png)](https://www.tella.com/video/factor-in-library-server-demo-1oftfqre)
+[![Watch the FactorIn library server demo: self-host your company brain](docs/demo-video.jpg)](https://factor.in/go/server-demo)
 
 [FactorIn Cloud](https://factor.in) runs the same library for you, and adds:
 
