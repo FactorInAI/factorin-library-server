@@ -39,11 +39,15 @@ class FrontDoorTest < ActionDispatch::IntegrationTest
     assert_equal %w[/web-app-manifest-192x192.png /web-app-manifest-512x512.png], manifest["icons"].map { it["src"] }
   end
 
-  # AGPL section 13: every page offers the source of the code drawing it, at
-  # the commit running, the visitor's sign-in page included.
-  test "every page links to the source" do
+  # AGPL sections 13 and 5(d): every page offers the source of the code
+  # drawing it, at the commit running, under its legal notices, the visitor's
+  # sign-in page included.
+  test "every page links to the source under its legal notices" do
     get root_path
-    assert_select "header a[data-source-link][href=?]", FactorinLibrary.source_link, text: "Source"
+    assert_select "header button[data-legal-notices-button]", text: "Source"
+    assert_select "header [data-legal-notices]", text: /Junket Holdings.*NO WARRANTY/m
+    assert_select "header a[data-source-link][href=?]", FactorinLibrary.source_link
+    assert_select "meta[name=generator][content=?]", "FactorIn library server"
 
     user = create_user!("reader")
     library = create_library!(name: "Sourced", owner: user)

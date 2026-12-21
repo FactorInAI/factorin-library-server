@@ -36,11 +36,31 @@
     <div class="flex items-center gap-1.5 shrink-0 ms-auto relative z-10">
       <%= actions %>
       <%# The source of the code drawing this page, at its commit (AGPL
-          section 13): #source_link. %>
+          section 13), and the Appropriate Legal Notices (section 5(d)): the
+          copyright, that there is no warranty, the license and where to read
+          it. A modified version that keeps this interface keeps them.
+          #source_link; nil draws neither. %>
       <% if source_link %>
-        <%= link_to t("factorin_library.header.source"), source_link,
-              class: Layout::NavItemComponent::CLASSES,
-              title: t("factorin_library.header.source_title"), target: "_blank", rel: "noopener", data: {source_link: true} %>
+        <div class="relative" data-controller="popover">
+          <button type="button" class="bg-transparent <%= Layout::NavItemComponent::CLASSES %>"
+                  title="<%= t("factorin_library.header.source_title") %>"
+                  aria-haspopup="dialog" aria-expanded="false"
+                  data-popover-target="trigger" data-action="popover#toggle" data-legal-notices-button>
+            <%= t("factorin_library.header.source") %>
+          </button>
+          <div data-popover-target="content" data-legal-notices
+               class="hidden absolute right-0 top-full mt-1 w-80 max-w-[85vw] bg-background border border-border rounded-md shadow-floating px-5 py-4 space-y-2">
+            <p class="text-body-md font-medium text-foreground"><%= t("factorin_library.header.legal.name") %></p>
+            <p class="text-body-sm text-muted-foreground"><%= t("factorin_library.header.legal.copyright") %></p>
+            <p class="text-body-sm text-muted-foreground"><%= t("factorin_library.header.legal.license") %></p>
+            <div class="flex flex-col gap-1 pt-1">
+              <%= link_to t("factorin_library.header.legal.source"), source_link,
+                    class: "text-body-sm", target: "_blank", rel: "noopener", data: {source_link: true} %>
+              <%= link_to t("factorin_library.header.legal.license_link"), LICENSE_URL,
+                    class: "text-body-sm", target: "_blank", rel: "noopener" %>
+            </div>
+          </div>
+        </div>
       <% end %>
       <%= render Ui::ThemeToggleComponent.new %>
       <% if signed_in? %>

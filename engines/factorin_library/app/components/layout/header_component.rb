@@ -2,7 +2,7 @@
 
 # The bar across the top of every page: the mark, the library's name, the
 # library's links (Library and People), a link to the source of the code
-# running (#source_link), and the session menu, which carries
+# running (#source_link) under its legal notices, and the session menu, which carries
 # the person's name and Sign out, or Log in for a visitor.
 #
 # A host adds to it through three slots, filled from a module prepended
@@ -30,6 +30,10 @@
 # visitor), #member? and #whole? (whether the person belongs to the library,
 # and whether their role reaches all of it), and #signed_in?.
 class Layout::HeaderComponent < FactorinLibrary::Component
+  # Where the license is read in full (AGPL section 5(d): how to view a copy
+  # of it).
+  LICENSE_URL = "https://www.gnu.org/licenses/agpl-3.0.html"
+
   renders_many :nav_items, Layout::NavItemComponent
   renders_one :actions
   renders_many :session_menu_items

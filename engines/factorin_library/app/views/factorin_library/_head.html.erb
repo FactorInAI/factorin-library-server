@@ -9,6 +9,9 @@
 <%# A page in a Hotwire Native app does not zoom: the app's own chrome
     scales, and a pinch would leave the web view out of step with it. %>
 <%= tag.meta name: "viewport", content: ["width=device-width, initial-scale=1", ("maximum-scale=1.0, user-scalable=0" if hotwire_native_app?)].compact.join(", ") %>
+<%# What drew the page, for anyone surveying which software a site runs
+    (Configuration#generator; none for a host that says nothing). %>
+<%= tag.meta name: "generator", content: FactorinLibrary.config.generator if FactorinLibrary.config.generator.present? %>
 <%= csrf_meta_tags %>
 <%= csp_meta_tag %>
 <%# A page is kept for back and forward, but never shown as a preview on a

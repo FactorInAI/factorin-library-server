@@ -211,6 +211,11 @@ module FactorinLibrary
 
     def mcp_website_url = @mcp_website_url.presence || FactorinLibrary.source_link
 
+    # What every page's <meta name="generator"> names: the library server,
+    # for anyone surveying which software a site runs. Nil draws no tag, for
+    # a host that is more than the server.
+    attr_accessor :generator
+
     # Who the library's email is from (an invitation's): an address, with a
     # name if wanted, or a callable answering one. FACTORIN_MAIL_FROM, else
     # no-reply at app_host, else at localhost.
@@ -252,6 +257,7 @@ module FactorinLibrary
       @source_url = ENV["FACTORIN_SOURCE_URL"].presence || PUBLIC_REPOSITORY
       @source_revision = ENV["FACTORIN_SOURCE_REVISION"].presence
       @mcp_website_url = nil
+      @generator = "#{Brand::PRODUCT_NAME} library server"
       LIMITS.each do |name, (variable, default)|
         value = ENV[variable].to_s.strip
         public_send(:"#{name}=", value.empty? ? default : Integer(value))
