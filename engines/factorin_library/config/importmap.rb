@@ -29,6 +29,9 @@ pin "@floating-ui/utils/dom", to: "factorin_library/vendor/@floating-ui--utils--
 # Drag to reorder and to move
 pin "sortablejs", to: "sortablejs.js" # @1.15.3, modular/sortable.esm.js
 
+# A library plate's video: the encoder's frames written into an MP4.
+pin "mp4-muxer", to: "mp4muxer.js" # @5.2.2, build/mp4-muxer.mjs
+
 # Version diffs. The package's UMD bundle wrapped as an ES module (the file's
 # header says how); its stylesheet is vendor/stylesheets/diff2html.min.css.
 pin "diff2html", to: "diff2html.js" # @3.4.48

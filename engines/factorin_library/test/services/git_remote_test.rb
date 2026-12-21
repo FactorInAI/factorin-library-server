@@ -2,6 +2,7 @@
 
 require "test_helper"
 require "open3"
+require "tmpdir"
 
 # What a git operation authenticates as is the host's to answer
 # (FactorinLibrary.config.git_token), and git itself never waits on a prompt.
@@ -68,5 +69,56 @@ class GitRemoteTest < ActiveSupport::TestCase
     Open3.stub(:capture3, fake) { GitRemote.run!("git", "--version") }
 
     assert_equal GitRemote::NO_PROMPT, seen
+  end
+
+  # A repository on disk, built here: two dated commits, one file under the
+  # mirrored subdirectory touched by both, one with a space in its name and
+  # one with a character git C-quotes, and one outside the subtree.
+  test "file_dates reads each path's first and last commit under the subtree" do
+    Dir.mktmpdir("file-dates") do |repo|
+      git = lambda do |at, *args|
+        env = {"GIT_AUTHOR_DATE" => at, "GIT_COMMITTER_DATE" => at}
+        out, err, status = Open3.capture3(GitRemote::NO_PROMPT.merge(env), "git", "-C", repo,
+          "-c", "user.name=Test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false", *args)
+        assert status.success?, "#{out}#{err}"
+      end
+      write = lambda do |rel, text|
+        FileUtils.mkdir_p(File.dirname(File.join(repo, rel)))
+        File.write(File.join(repo, rel), text)
+      end
+
+      git.call("2021-03-04T05:06:07Z", "init", "-q")
+      write.call("docs/guide.md", "one\n")
+      write.call("docs/two words.md", "two\n")
+      write.call("README.md", "readme\n")
+      git.call("2021-03-04T05:06:07Z", "add", "-A")
+      git.call("2021-03-04T05:06:07Z", "commit", "-q", "-m", "first")
+
+      write.call("docs/guide.md", "one, again\n")
+      write.call("docs/caf\u00e9\tx.md", "three\n")
+      git.call("2023-08-09T10:11:12Z", "add", "-A")
+      git.call("2023-08-09T10:11:12Z", "commit", "-q", "-m", "second")
+
+      first = Time.utc(2021, 3, 4, 5, 6, 7)
+      second = Time.utc(2023, 8, 9, 10, 11, 12)
+      dates = GitRemote.file_dates(repo, "docs")
+
+      assert_equal ["caf\u00e9\tx.md", "guide.md", "two words.md"], dates.keys.sort
+      assert_equal WrittenAt::Dates.new(first: first, last: second), dates["guide.md"]
+      assert_equal WrittenAt::Dates.at(first), dates["two words.md"]
+      assert_equal WrittenAt::Dates.at(second), dates["caf\u00e9\tx.md"]
+
+      whole = GitRemote.file_dates(repo)
+      assert_equal WrittenAt::Dates.at(first), whole["README.md"]
+      assert_equal WrittenAt::Dates.new(first: first, last: second), whole["docs/guide.md"]
+      assert_equal second, GitRemote.head_time(repo)
+    end
+  end
+
+  test "file_dates and head_time know nothing of a directory that is no repository" do
+    Dir.mktmpdir("no-repo") do |dir|
+      assert_equal({}, GitRemote.file_dates(dir))
+      assert_nil GitRemote.head_time(dir)
+    end
   end
 end

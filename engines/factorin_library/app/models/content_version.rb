@@ -83,6 +83,10 @@ class ContentVersion < ApplicationRecord
 
   def accepted? = accepted_at.present?
 
+  # When this version was written: the time it states (WrittenAt), else the
+  # time it was saved here.
+  def written_on = written_at || created_at
+
   # The state the file browser draws, and the only thing that needs an answer
   # from a person: a model wrote this and nobody has confirmed it. Rollback
   # needs no special case — it appends a version of its own, sourced
@@ -176,6 +180,8 @@ class ContentVersion < ApplicationRecord
   #   3. replace_payload! — folds an out-of-band metadata edit into the current version
   #   4. accept! — stamps who accepted an AI's write, and when. The only one of
   #      these that changes nothing about the version itself.
+  #   5. WrittenAt.project! — records when the version says it was written,
+  #      read from its own frontmatter, which changes nothing it holds.
   before_update :prevent_update
 
   after_commit :enqueue_diff_computation, on: :create
@@ -205,8 +211,12 @@ class ContentVersion < ApplicationRecord
   # `attribution` is the host's, passed down unread (attribution_columns).
   #
   # `coalesce: false` never folds: the write is a version of its own.
+  #
+  # `written_at` is when the bytes were written, where the writer knows it
+  # (WrittenAt); a fold takes it too, since its bytes are the new ones, and
+  # where the writer knows nothing a fold is dated by WrittenAt.fold_date.
   def self.coalesce_or_create!(item:, payload:, schema_version:, source:, user:, attribution: nil,
-    message: nil, coalesce: true)
+    message: nil, coalesce: true, written_at: nil)
     # The coalescing branch below writes via update_columns, which skips the
     # before_validation :canonicalize_payload callback. Canonicalize up front so
     # both the no-op checksum comparison and the in-place write use the same
@@ -219,8 +229,10 @@ class ContentVersion < ApplicationRecord
     return last if proposed_checksum == last&.checksum
 
     if coalesce && coalesces_into?(last, source, user: user, attribution: attribution)
+      now = Time.current
+      written_at ||= WrittenAt.fold_date(item, last, payload, now)
       last.update_columns(**payload_columns(item, payload, checksum: proposed_checksum),
-        diff: nil, created_at: Time.current, message: folded_message(last.message, message))
+        diff: nil, created_at: now, written_at: written_at, message: folded_message(last.message, message))
       ComputeContentVersionDiffJob.perform_later(last.id)
       last
     else
@@ -232,6 +244,7 @@ class ContentVersion < ApplicationRecord
         source: source,
         user: user,
         message: message,
+        written_at: written_at,
         **attribution_columns(attribution),
         **carried_origin(last)
       )

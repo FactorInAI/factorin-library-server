@@ -69,6 +69,9 @@ export async function uploadInBatches(url, entries, { fields = [], onProgress = 
     batch.forEach(({ file, path }, i) => {
       formData.append(`files[${i}][path]`, path)
       formData.append(`files[${i}][file]`, file, file.name)
+      // When the file was last changed on disk, which the library keeps as
+      // when it was written (FolderUploader.entries_from).
+      if (file.lastModified) formData.append(`files[${i}][modified]`, String(file.lastModified))
     })
     if (b === batches.length - 1) formData.append("last_batch", "1")
 

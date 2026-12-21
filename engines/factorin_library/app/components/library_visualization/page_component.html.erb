@@ -1,0 +1,70 @@
+<div class="p-6 space-y-6"
+     data-controller="library-plate"
+     data-library-plate-plate-value="<%= plate_data.to_json %>">
+  <%= render Ui::PageHeaderComponent.new(title: t("factorin_library.library_plate.heading"),
+        parent: {label: library.name, path: helpers.library_root_path(library.slug)}) %>
+
+  <%# The plate is 1080 square, drawn at the screen's density and shown as
+      large as the pane allows. Focused, the arrow keys light one folder after
+      another. Under it, the downloads, then what changes the plate, folded
+      until opened: the names, the credit and which stats it carries. %>
+  <figure class="mx-auto w-full max-w-[720px] space-y-3">
+    <canvas data-library-plate-target="canvas"
+            class="block aspect-square w-full border border-border focus-visible:outline-2 focus-visible:outline-ring"
+            tabindex="0" role="img"
+            aria-label="<%= t("factorin_library.library_plate.aria_label", library: library.name) %>"
+            data-action="mousemove->library-plate#hover mouseleave->library-plate#unlight keydown->library-plate#key blur->library-plate#unlight"></canvas>
+    <p class="sr-only" aria-live="polite" data-library-plate-target="status"></p>
+    <%= overlays %>
+  </figure>
+
+  <div class="mx-auto w-full max-w-[720px] space-y-2">
+    <div class="flex flex-wrap items-center gap-3">
+      <button type="button" class="btn btn-sm btn-primary gap-x-2" data-action="library-plate#downloadImage">
+        <%= render Ui::IconComponent.new(:download_simple) %>
+        <span><%= t("factorin_library.library_plate.download_image") %></span>
+      </button>
+      <button type="button" class="btn btn-sm btn-secondary gap-x-2" data-action="library-plate#downloadVideo"
+              data-library-plate-target="videoButton">
+        <%= render Ui::IconComponent.new(:video) %>
+        <span data-library-plate-target="videoLabel"><%= t("factorin_library.library_plate.download_video") %></span>
+      </button>
+    </div>
+
+    <details class="group border-t border-border">
+      <summary class="list-none flex cursor-pointer select-none items-center gap-2 py-2 [&::-webkit-details-marker]:hidden">
+        <%= render Ui::IconComponent.new(:caret_right, class: "transition-transform group-open:rotate-90") %>
+        <span class="subhead-label"><%= t("factorin_library.library_plate.options") %></span>
+      </summary>
+      <%# The switches only redraw the plate here, so they are fields in no
+          form, read by the drawing as they change. %>
+      <div class="space-y-4 pb-3">
+        <div class="flex flex-wrap items-center gap-6">
+          <%= helpers.fields :plate do |form| %>
+            <div data-action="change->library-plate#toggleNames">
+              <%= render Ui::ToggleSwitchComponent.new(checked: true, label: t("factorin_library.library_plate.names"),
+                    form: form, field: :names, title: t("factorin_library.library_plate.names_hint")) %>
+            </div>
+            <div data-action="change->library-plate#toggleCredit">
+              <%= render Ui::ToggleSwitchComponent.new(checked: true,
+                    label: t("factorin_library.library_plate.credit", brand: FactorinLibrary::Brand::NAME),
+                    form: form, field: :credit, title: t("factorin_library.library_plate.credit_hint")) %>
+            </div>
+          <% end %>
+        </div>
+        <fieldset>
+          <legend class="text-label-sm text-muted-foreground mb-2"><%= t("factorin_library.library_plate.stats") %></legend>
+          <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <% stats.choices.each do |stat| %>
+              <label class="flex items-center gap-2 text-body-sm text-foreground">
+                <%= helpers.check_box_tag "plate[stats][]", stat.key, shown?(stat), id: "plate_stat_#{stat.key}",
+                      class: "form-checkbox", data: {action: "change->library-plate#toggleStat"} %>
+                <span><%= number_or_text(stat.value) %> <%= stat.label %></span>
+              </label>
+            <% end %>
+          </div>
+        </fieldset>
+      </div>
+    </details>
+  </div>
+</div>

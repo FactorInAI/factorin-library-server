@@ -267,6 +267,10 @@ class ContentItem < ApplicationRecord
     content_versions.order(version_number: :desc).first
   end
 
+  # When the file was first written: the time something outside the library
+  # knew (WrittenAt), else when it arrived here.
+  def written_on = written_at || created_at
+
   def current_payload
     current_version&.payload || {}
   end

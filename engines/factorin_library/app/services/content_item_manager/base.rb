@@ -137,22 +137,26 @@ module ContentItemManager
       # broadcast: false when this is one step of a larger operation that will
       # refresh the tree itself — two refreshes for one change is a flicker, and
       # the inner one fires before the outer transaction has committed.
+      #
+      # written: when the file was written, where the caller knows it
+      # (WrittenAt::Dates): the item takes the first, version 1 the last.
       def create!(library:, name:, user: nil, folder: nil,
         source: "editor", attribution: nil, message: nil,
-        broadcast: true, from_git_sync: false, **kind_attrs)
+        broadcast: true, from_git_sync: false, written: nil, **kind_attrs)
         authorize_role!(library, :create, user, from_git_sync, record: folder)
         result = MirrorReadOnly.write(into: folder, user: user, source: source, attribution: attribution,
           message: message, from_git_sync: from_git_sync) do
           assert_editable!(folder, from_git_sync) if folder
           ContentItem.transaction do
-            item = ContentItem.create!(library: library, folder: folder, kind: kind, name: name)
+            item = ContentItem.create!(library: library, folder: folder, kind: kind, name: name,
+              written_at: written&.first || written&.last)
 
             payload = initial_payload_for(item: item, **kind_attrs)
             schema_class.validate!(payload)
             ContentVersion.create!(
               content_item: item, version_number: 1, payload: payload,
               schema_version: schema_class::VERSION, source: source, user: user, message: message,
-              **ContentVersion.attribution_columns(attribution)
+              written_at: written&.last || written&.first, **ContentVersion.attribution_columns(attribution)
             )
             reindex!(item)
             wrap(item)
@@ -167,9 +171,11 @@ module ContentItemManager
       # broadcast: false as on create!, for one step of a larger operation.
       # coalesce: false writes a version of its own where the source would
       # otherwise fold into the last one (LinkRewriter's repairs).
+      # written: when the new bytes were written, where the caller knows it
+      # (WrittenAt::Dates): the version takes the last.
       def update!(item_id:, user: nil, name: nil,
         source: "editor", attribution: nil, message: nil, from_git_sync: false, base_version: nil,
-        broadcast: true, coalesce: true, **kind_attrs)
+        broadcast: true, coalesce: true, written: nil, **kind_attrs)
         item = nil
         renamed = false
         result = writing_item(item_id, user: user, source: source, attribution: attribution, message: message,
@@ -207,7 +213,8 @@ module ContentItemManager
                 item: item, payload: payload, schema_version: schema_class::VERSION,
                 # A rename is a version of its own: the body #own_body
                 # repaired is not one a writer holding the last version read.
-                source: source, user: user, attribution: attribution, message: message, coalesce: coalesce && !renamed
+                source: source, user: user, attribution: attribution, message: message, coalesce: coalesce && !renamed,
+                written_at: written&.last
               )
             end
 

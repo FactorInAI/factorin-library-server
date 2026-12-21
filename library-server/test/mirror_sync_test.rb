@@ -46,7 +46,7 @@ class MirrorSyncTest < ActiveSupport::TestCase
     assert guides.in_mirror?
 
     assert_equal [mirror.git_source], @asked, "the token is asked of the host once per sync"
-    assert_equal({resolve_ref: TOKEN, license: TOKEN, clone_shallow: TOKEN}, tokens)
+    assert_equal({resolve_ref: TOKEN, license: TOKEN, clone_ref: TOKEN}, tokens)
     assert_nil defined?(Credential), "this host has no credential model"
     assert_nil GitSource.reflect_on_association(:git_host_credential)
   end
@@ -71,8 +71,8 @@ class MirrorSyncTest < ActiveSupport::TestCase
       tokens[:resolve_ref] = token
       SHA
     end
-    clone = lambda do |_url, _ref, path, token: nil|
-      tokens[:clone_shallow] = token
+    clone = lambda do |_url, _ref, path, token: nil, **|
+      tokens[:clone_ref] = token
       FILES.each do |relative, bytes|
         full = File.join(path, relative)
         FileUtils.mkdir_p(File.dirname(full))
@@ -86,7 +86,7 @@ class MirrorSyncTest < ActiveSupport::TestCase
     end
 
     replacing(GitRemote, :resolve_ref, resolve) do
-      replacing(GitRemote, :clone_shallow, clone) do
+      replacing(GitRemote, :clone_ref, clone) do
         replacing(GithubRepoFetcher, :new, fetcher) { FolderGitSyncer.sync!(mirror) }
       end
     end

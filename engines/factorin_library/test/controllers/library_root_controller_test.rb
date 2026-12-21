@@ -24,27 +24,47 @@ class LibraryRootControllerTest < ActionDispatch::IntegrationTest
     assert_select "a[href=?]", library_root_path(@library.slug, kind: "note"), count: 0
   end
 
-  # The library's own actions (edit it, export it) are the page's, so they
-  # stand in its header beside the name, admins only.
-  test "an admin edits and exports the library from the page header" do
+  # The library's own actions stand where every other page's do: Edit, and
+  # the Options menu holding the export and Visualize. Edit and the export
+  # are an admin's.
+  test "an admin edits the library and finds its export and Visualize in Options" do
     sign_in @owner
     get library_root_path(@library.slug)
     assert_response :success
 
-    assert_select "h1 + div a[href='#{library_settings_path(@library.slug)}']", text: "Edit library"
-    assert_select "h1 + div a[href='#{library_export_path(@library.slug)}']", text: "Export library ZIP"
+    assert_select "h1 + div a[href='#{library_settings_path(@library.slug)}']", text: "Edit"
+    assert_select "h1 + div [data-controller='content-item-options']" do
+      assert_select "button", text: /Options/
+      assert_select "a[href='#{library_export_path(@library.slug)}']", text: /Export library ZIP/
+      assert_select "a[href='#{library_root_path(@library.slug, mode: :visualize)}']", text: /Visualize/
+    end
+    assert_select "[data-clipboard-text]", count: 0
     assert_select "h2", text: "Library settings", count: 0
   end
 
-  test "a member who is not an admin has neither" do
+  test "a member who is not an admin visualizes the library, and neither edits nor exports it" do
     member = create_user!("member")
-    add_member!(@library, member, role: "member")
+    add_member!(@library, member, role: "viewer")
     sign_in member
 
     get library_root_path(@library.slug)
     assert_response :success
+    assert_select "a[href='#{library_root_path(@library.slug, mode: :visualize)}']", text: /Visualize/
     assert_not_includes response.body, library_export_path(@library.slug)
     assert_not_includes response.body, library_settings_path(@library.slug)
+  end
+
+  # A picture or an export of the library is of the whole library, which a
+  # custom member's grants do not reach.
+  test "a custom member gets no Options menu" do
+    person = create_user!("custom")
+    grant!(person, create_folder!(library: @library, name: "Shared"))
+    sign_in person
+
+    get library_root_path(@library.slug)
+    assert_response :success
+    assert_select "[data-controller='content-item-options']", count: 0
+    assert_not_includes response.body, "mode=visualize"
   end
 
   test "a custom member's sidebar is the granted subtree and nothing beside it" do

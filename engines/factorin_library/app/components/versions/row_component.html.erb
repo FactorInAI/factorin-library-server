@@ -63,6 +63,12 @@
     <% end %>
   <% end %>
 
+  <% if written_on %>
+    <% row.with_detail do %>
+      <span><%= t("factorin_library.versions.row.written", date: written_on) %></span>
+    <% end %>
+  <% end %>
+
   <% row.with_actions do %>
     <% if changes? %>
       <button type="button"

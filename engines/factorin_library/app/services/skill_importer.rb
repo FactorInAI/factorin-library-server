@@ -72,15 +72,17 @@ class SkillImporter
     end
 
     Dir.mktmpdir("skill-import") do |tmpdir|
+      dates = {}
       result = FolderUploader::Result.new(
-        created: [], updated: [], errors: FolderUploader.stage!(@files, directory: tmpdir)
+        created: [], updated: [], errors: FolderUploader.stage!(@files, directory: tmpdir, dates: dates)
       )
       root, name = skill_root(tmpdir)
       raise ImportError, "Drop the folder a skill lives in, or a ZIP of that folder." if name.blank?
 
+      dates = FolderUploader.dates_under(dates, File.basename(root)) unless root == tmpdir
       folder = Folder.transaction do
         destination(name).tap do |target|
-          FolderUploader.add_directory(folder: target, directory: root, user: @user, result: result)
+          FolderUploader.add_directory(folder: target, directory: root, user: @user, result: result, dates: dates)
         end
       end
       LibraryChanges.tree_changed(library: @library) if result.changed?

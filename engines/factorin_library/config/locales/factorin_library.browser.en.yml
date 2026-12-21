@@ -45,7 +45,6 @@ en:
         confirm_delete_content: "Delete this %{kind}?"
     library_root:
       search: "Search this library"
-      edit_library: "Edit library"
       export_zip: "Export library ZIP"
     # The library searched (LibrarySearch::PageComponent).
     search:

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_20_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_20_120000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -55,6 +55,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_100000) do
     t.string "name", null: false
     t.boolean "is_archived", default: false, null: false
     t.datetime "archived_at"
+    t.datetime "written_at"
     t.index "folder_id, lower((name)::text)", name: "idx_ci_folder_name_active_uq", unique: true, where: "((is_archived = false) AND (folder_id IS NOT NULL))"
     t.index "library_id, lower((name)::text)", name: "idx_ci_root_name_active_uq", unique: true, where: "((is_archived = false) AND (folder_id IS NULL))"
     t.index ["folder_id"], name: "index_content_items_on_folder_id"
@@ -126,6 +127,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_20_100000) do
     t.text "message"
     t.text "diff"
     t.datetime "accepted_at"
+    t.datetime "written_at"
     t.index ["content_item_id", "checksum", "version_number"], name: "idx_cv_item_checksum_version_uq", unique: true
     t.index ["content_item_id", "version_number"], name: "index_content_versions_on_content_item_id_and_version_number", unique: true
     t.index ["created_at"], name: "index_content_versions_on_created_at"

@@ -22,6 +22,7 @@ en:
         view_in_browser: "View in browser"
         print: "Print"
         restore: "Restore to a point in time"
+        visualize: "Visualize"
         delete: "Delete"
         confirm_delete_folder: "Delete this folder and everything in it?"
         confirm_delete: "Delete this %{kind}?"
@@ -60,6 +61,9 @@ en:
         rollback_hint_html: "Append a copy of <span class=\"font-mono\">v%{number}</span> as the new current version."
         rollback_confirm: "Roll back to v%{number}? This appends a new version with this content."
         rolled_back_to_html: "to <span class=\"font-mono\">v%{number}</span>"
+        # A version that arrived after it was written (an import, an upload, a mirror's history): "Written March 3, 2021".
+        written: "Written %{date}"
+        written_format: "%B %-d, %Y"
       # A skill's history (Versions::SkillHistoryComponent).
       skill_history:
         empty: "No versions yet. The first is recorded when a file in the skill is saved."

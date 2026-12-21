@@ -20,6 +20,15 @@
 # skipped rather than failing the whole tree; so is a name that collides with
 # a folder across the one-namespace rule.
 #
+# `dates:` says when each file was written, where the caller knows
+# ({path relative to the directory, as on disk => WrittenAt::Dates}: a
+# mirror's git history, the modified times an upload sent): a file created
+# takes both, and one rewritten takes the last as its new version's. A row
+# that knows no date of its own takes the first whether or not its bytes
+# changed, so a tree read again with its history dates what it holds.
+# `written_otherwise:` is the Dates a file created or rewritten takes where
+# `dates:` names none (the head commit's time, for a mirror's later syncs).
+#
 # Writes go through the kind services with `from_git_sync: true`, which is the
 # one bypass of the mirror's read-only rule. Callers wrap this in their own
 # transaction.
@@ -33,8 +42,9 @@ class ContentTreeMaterializer
     def changed_paths = created + updated + deleted
   end
 
-  def self.call(folder:, directory:, source:, user: nil, message: nil, transform: nil, prune: true, remove: [])
-    new(folder: folder, directory: directory, source: source, user: user, message: message, transform: transform, prune: prune, remove: remove).call
+  def self.call(folder:, directory:, source:, user: nil, message: nil, transform: nil, prune: true, remove: [], dates: {}, written_otherwise: nil)
+    new(folder: folder, directory: directory, source: source, user: user, message: message, transform: transform,
+      prune: prune, remove: remove, dates: dates, written_otherwise: written_otherwise).call
   end
 
   # message: what every version it writes says it is for; a system write
@@ -43,7 +53,8 @@ class ContentTreeMaterializer
   # transform: an optional `->(relative_path, bytes) { bytes }` applied to text
   # files before they are compared and written — the skill importer uses it to
   # canonicalize SKILL.md so a sync of already-canonical content is a no-op.
-  def initialize(folder:, directory:, source:, user: nil, message: nil, transform: nil, prune: true, remove: [])
+  def initialize(folder:, directory:, source:, user: nil, message: nil, transform: nil, prune: true, remove: [], dates: {},
+    written_otherwise: nil)
     @folder = folder
     @directory = directory
     @source = source
@@ -52,6 +63,9 @@ class ContentTreeMaterializer
     @transform = transform
     @prune = prune
     @remove = remove
+    @dates_on_disk = dates || {}
+    @dates = {}
+    @written_otherwise = written_otherwise
     @result = Result.new(created: [], updated: [], deleted: [], errors: {})
     @holding_tombstones = Set.new
   end
@@ -102,9 +116,14 @@ class ContentTreeMaterializer
     bytes = TextBytes.decode(bytes) || raise(ArgumentError, "is not UTF-8 text") if markdown
     bytes = @transform.call(path, bytes) if @transform && markdown
 
+    written = @dates[path]
+    # A fact about the row rather than a change to it, as WrittenAt.project!
+    # records one.
+    item.update_columns(written_at: written.first) if item && item.written_at.nil? && written&.first
+    written ||= @written_otherwise
     if item.nil?
       target = ensure_subfolder!(@folder, segments)
-      create!(target, filename, bytes, markdown)
+      create!(target, filename, bytes, markdown, written)
       @result.created << path
     elsif markdown
       # A note is stored canonicalized (one trailing newline); compare against
@@ -112,14 +131,29 @@ class ContentTreeMaterializer
       # Compared as the file the item projects (ContentBytes), since a write
       # made here may keep the frontmatter beside the body, and the same
       # bytes coming back from the repository are no change.
-      return if item.kind != "attachment" && ContentBytes.render(kind: item.kind, payload: item.current_payload) == "#{bytes.rstrip}\n"
-      replace!(item, bytes, markdown)
+      if item.kind != "attachment" && ContentBytes.render(kind: item.kind, payload: item.current_payload) == "#{bytes.rstrip}\n"
+        return date_unchanged!(item, @dates[path])
+      end
+      replace!(item, bytes, markdown, written)
       @result.updated << path
     else
-      return if item.kind == "attachment" && same_bytes?(item, bytes)
-      replace!(item, bytes, markdown)
+      return date_unchanged!(item, @dates[path]) if item.kind == "attachment" && same_bytes?(item, bytes)
+      replace!(item, bytes, markdown, written)
       @result.updated << path
     end
+  end
+
+  # A file the tree holds unchanged keeps its current version, and that
+  # version takes the date the tree knows for its bytes where it has none: a
+  # version this source wrote, so nothing written here since is dated by
+  # the tree, and one whose frontmatter states no date of its own, which
+  # WrittenAt.project! keeps. A fact about the row, recorded in place.
+  def date_unchanged!(item, dates)
+    version = item.current_version
+    return unless dates&.last && version && version.written_at.nil? && version.source == @source
+    return if item.kind != "attachment" && WrittenAt.stated_in(item, version.payload)
+
+    version.update_columns(written_at: dates.last)
   end
 
   # A row whose file in the tree could not be written to it (bytes that are
@@ -140,17 +174,17 @@ class ContentTreeMaterializer
     @result.deleted << path
   end
 
-  def create!(target, filename, bytes, markdown)
+  def create!(target, filename, bytes, markdown, written)
     if markdown
       NoteManager.create!(
         library: @folder.library, folder: target, name: filename, user: @user,
-        body: bytes, source: @source, message: @message, broadcast: false, from_git_sync: true
+        body: bytes, source: @source, message: @message, broadcast: false, from_git_sync: true, written: written
       )
     else
       AttachmentManager.create!(
         library: @folder.library, folder: target, name: filename, user: @user,
         io: StringIO.new(bytes), byte_size: bytes.bytesize,
-        source: @source, message: @message, broadcast: false, from_git_sync: true
+        source: @source, message: @message, broadcast: false, from_git_sync: true, written: written
       )
     end
   end
@@ -158,12 +192,12 @@ class ContentTreeMaterializer
   # A file that changed kind between syncs (README.txt renamed to README.md is
   # a different path, but a note that used to be an attachment can only happen
   # by hand) is recreated rather than coerced.
-  def replace!(item, bytes, markdown)
+  def replace!(item, bytes, markdown, written)
     wanted_kind = markdown ? "note" : "attachment"
     if item.kind == "attachment" && markdown || item.kind != "attachment" && !markdown
       target = item.folder
       ContentItem.kind_class(item.kind, :manager_class).destroy!(item_id: item.id, from_git_sync: true)
-      return create!(target, item.name, bytes, markdown)
+      return create!(target, item.name, bytes, markdown, written)
     end
 
     service = ContentItem.kind_class(item.kind, :manager_class)
@@ -171,7 +205,8 @@ class ContentTreeMaterializer
     # frontmatter an earlier write split off beside the body.
     args = (wanted_kind == "note") ? {body: bytes, user_frontmatter: {}} :
       {io: StringIO.new(bytes), byte_size: bytes.bytesize}
-    service.update!(item_id: item.id, user: @user, source: @source, message: @message, from_git_sync: true, **args)
+    service.update!(item_id: item.id, user: @user, source: @source, message: @message, from_git_sync: true,
+      written: written, **args)
   end
 
   # An attachment's payload is a pointer, not the bytes, so the comparison is
@@ -201,7 +236,8 @@ class ContentTreeMaterializer
   end
 
   # {relative_path => bytes} for every file under directory, noise skipped.
-  # SKILL.md is normalized to that exact spelling wherever it appears.
+  # SKILL.md is normalized to that exact spelling wherever it appears, and
+  # each file's dates (@dates) are kept under the path it is read as.
   def read_tree(directory)
     tree = {}
     Dir.glob(File.join(directory, "**", "*"), File::FNM_DOTMATCH).sort.each do |full|
@@ -211,7 +247,9 @@ class ContentTreeMaterializer
 
       *dirs, base = rel.split("/")
       base = "SKILL.md" if base.match?(/\Askill\.md\z/i)
-      tree[[*dirs, base].join("/")] = File.binread(full)
+      path = [*dirs, base].join("/")
+      tree[path] = File.binread(full)
+      @dates[path] = @dates_on_disk[rel] if @dates_on_disk[rel]
     end
     tree
   end
@@ -233,7 +271,9 @@ class ContentTreeMaterializer
   def resolve_stored_paths(incoming)
     @spelled = incoming_directories(incoming)
     @stored_children = {}
-    incoming.transform_keys { |path| stored_path(path) }
+    stored = incoming.keys.to_h { |path| [path, stored_path(path)] }
+    @dates = @dates.transform_keys { stored[it] || it }
+    incoming.transform_keys(stored)
   end
 
   # Every directory the tree on disk spells, downcased, so a rename is never

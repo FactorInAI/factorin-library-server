@@ -78,3 +78,18 @@ en:
       # tree_upload_controller.js: a drop on a folder of the sidebar's tree that takes no files (a mirror).
       tree_upload:
         refused: "Files can't be added here."
+      # library_plate_controller.js: what the drawing writes on a library's plate, and the page around it.
+      library_plate:
+        # The plate's number, in its cartouche: "Plate 3".
+        plate: "Plate %{number}"
+        made_with: "Made with"
+        # The key under the wheel.
+        files: "Files, sized by links and edits"
+        attachments: "Attachments"
+        links: "Links"
+        # Read out as a folder lights.
+        lit:
+          one: "%{name}: 1 file"
+          other: "%{name}: %{count} files"
+        making_video: "Making video… %{percent}%"
+        video_failed: "This browser can't make the video. Try a recent Chrome or Safari."

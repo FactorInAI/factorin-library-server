@@ -1,0 +1,45 @@
+# The library drawn as one picture, its plate (LibraryVisualization::PageComponent, LibraryPlate), and the stats beside it (LibraryStats). What the drawing itself writes on the plate is factorin_library.js.library_plate.
+en:
+  factorin_library:
+    library_plate:
+      title: "Visualize · %{library}"
+      heading: "Visualize"
+      names: "Folder names"
+      names_hint: "Names the folders at the top of the library on the plate. Files are never named."
+      # The switch for the plate's credit at its foot, "Made with" and the mark.
+      credit: "Made with %{brand}"
+      credit_hint: "Signs the plate at its foot."
+      download_image: "Download image"
+      download_video: "Download video"
+      aria_label: "A picture of %{library}: each folder a slice, each year a ring, each file a dot, and the links between files drawn through the middle."
+      # Over the checkboxes choosing which stats the plate carries.
+      stats: "Stats on the plate"
+      options: "Options"
+      # "As of December 20, 2026", under the library's name.
+      as_of: "As of %{date}"
+      date_format: "%B %-d, %Y"
+      # The slices that are not a folder: the files at the top of the library, every skill, and
+      # the smallest folders at the root where there are more than the wheel has room for.
+      top_level: "Top level"
+      skills: "Skills"
+      rest: "Other folders"
+    # Each is what follows its number on the plate, short enough to stand beside it in a corner: "413 files", "64% linked".
+    library_stats:
+      files:
+        one: "file"
+        other: "files"
+      folders:
+        one: "folder"
+        other: "folders"
+      links:
+        one: "link"
+        other: "links"
+      linked:
+        one: "linked"
+        other: "linked"
+      skills:
+        one: "skill"
+        other: "skills"
+      most_linked:
+        one: "link into one file"
+        other: "links into one file"

@@ -86,9 +86,12 @@ class GitSource < ApplicationRecord
   end
 
   # Records what the mirror now reflects. Kept here so the sync has one call to
-  # make and the two columns cannot drift apart.
-  def record_sync!(head_commit_sha)
-    update!(head_commit_sha: head_commit_sha, synced_at: Time.current)
+  # make and the two columns cannot drift apart. `read_ref: false` is a sync
+  # that read the commit it already reflects rather than its ref (the dating
+  # pass), which says nothing about how current the mirror is, so the time is
+  # left as it was.
+  def record_sync!(head_commit_sha, read_ref: true)
+    update!(head_commit_sha: head_commit_sha, **(read_ref ? {synced_at: Time.current} : {}))
   end
 
   private

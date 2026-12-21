@@ -31,7 +31,7 @@
        class="hidden absolute right-0 top-full z-10 mt-2 w-72 origin-top-left divide-y divide-border overflow-hidden rounded-sm bg-card shadow-floating ring-1 ring-border focus:outline-none">
     <%# The copy row is clipboard_controller's: one behavior for every copy
         affordance. This controller only closes the panel once "Copied" has shown. %>
-    <% unless %i[skill attachment folder].include?(kind) %>
+    <% if copies_markdown? %>
       <div role="button"
           data-controller="clipboard"
           data-clipboard-text="<%= markdown_source %>"
@@ -91,6 +91,15 @@
         <div class="flex items-center gap-x-2">
           <%= render Ui::IconComponent.new(:arrows_left_right, class: ROW_ICON_CLASSES) %>
           <p class="font-medium"><%= option[:label] %></p>
+        </div>
+      <% end %>
+    <% end %>
+
+    <% if visualize_url.present? %>
+      <%= link_to visualize_url, role: "button", class: ROW_LINK_CLASSES, data: {turbo_frame: "main_content", turbo_action: "advance"} do %>
+        <div class="flex items-center gap-x-2">
+          <%= render Ui::IconComponent.new(:image, class: ROW_ICON_CLASSES) %>
+          <span><%= t("factorin_library.pages.options_menu.visualize") %></span>
         </div>
       <% end %>
     <% end %>

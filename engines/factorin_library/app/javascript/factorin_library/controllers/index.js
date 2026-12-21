@@ -27,6 +27,7 @@ import FileDropController from "factorin_library/controllers/file_drop_controlle
 import FilenameValidatorController from "factorin_library/controllers/filename_validator_controller"
 import FolderGrantsController from "factorin_library/controllers/folder_grants_controller"
 import JsonSchemaEditorController from "factorin_library/controllers/json_schema_editor_controller"
+import LibraryPlateController from "factorin_library/controllers/library_plate_controller"
 import LicenseSelectorController from "factorin_library/controllers/license_selector_controller"
 import ListboxController from "factorin_library/controllers/listbox_controller"
 import NavigateToController from "factorin_library/controllers/navigate_to_controller"
@@ -66,6 +67,7 @@ application.register("file-drop", FileDropController)
 application.register("filename-validator", FilenameValidatorController)
 application.register("folder-grants", FolderGrantsController)
 application.register("json-schema-editor", JsonSchemaEditorController)
+application.register("library-plate", LibraryPlateController)
 application.register("license-selector", LicenseSelectorController)
 application.register("listbox", ListboxController)
 application.register("navigate-to", NavigateToController)

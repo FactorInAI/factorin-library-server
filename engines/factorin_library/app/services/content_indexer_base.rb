@@ -56,12 +56,14 @@ class ContentIndexerBase
 
   # What every save of a file projects beside its index row, a file inside a
   # skill's included: what a ranked search reads of it
-  # (ContentSearchDocument), the links its body writes (LinkProjector), and
-  # the links elsewhere that it may be what they name.
+  # (ContentSearchDocument), when its frontmatter says it was written
+  # (WrittenAt), the links its body writes (LinkProjector), and the links
+  # elsewhere that it may be what they name.
   def self.project!(owner)
     return unless owner.is_a?(ContentItem)
 
     ContentSearchDocument.project!(owner)
+    WrittenAt.project!(owner)
     LinkProjector.apply!(owner)
     return if owner.is_archived?
 

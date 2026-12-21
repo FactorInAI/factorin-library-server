@@ -47,4 +47,25 @@ namespace :mirrors do
     puts "mirrors:sync: #{ids.size - failed} of #{ids.size} mirror(s) synced"
     exit 1 if failed.positive?
   end
+
+  # Reads every mirror's history once, at the commit it already reflects, so
+  # a file its rows hold takes the dates the repository knows for it
+  # (written_at). A mirror's first sync reads them by itself; this is for the
+  # mirrors synced before written_at was kept, or for one whose dates are
+  # wanted again. It moves no mirror to a newer commit, kept in sync or not,
+  # writes no file, and is safe to run more than once. A mirror never synced
+  # has nothing to date and is left out.
+  desc "Date the files every mirror holds from its history, at the commit it reflects"
+  task dates: :environment do
+    ids = Folder.active.mirrors.where.not(git_sources: {head_commit_sha: nil}).pluck(:id)
+    failed = ids.count do |id|
+      FolderGitSyncer.sync!(Folder.find(id), force: true, history: true)
+      false
+    rescue => error
+      warn "mirrors:dates: #{id}: #{error.class}: #{error.message}"
+      true
+    end
+    puts "mirrors:dates: #{ids.size - failed} of #{ids.size} mirror(s) dated"
+    exit 1 if failed.positive?
+  end
 end

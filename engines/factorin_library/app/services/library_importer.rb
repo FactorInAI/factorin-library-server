@@ -11,7 +11,8 @@ require "tmpdir"
 # Everything a person wrote lands at the path it had, as an upload does
 # (FolderUploader.add_directory): folders as folders, markdown as notes, the
 # rest as attachments, a folder holding SKILL.md as a skill, and each file the
-# manifest lists as a prompt turned back into one. It is additive: a file
+# manifest lists as a prompt turned back into one. Each keeps the dates the
+# manifest gives it (WrittenAt), else its ZIP entry's. It is additive: a file
 # already at its path gets a new version when its bytes differ, and nothing
 # here is removed.
 #
@@ -63,6 +64,7 @@ class LibraryImporter
     @archive = archive
     @user = user
     @result = Result.new(created: [], updated: [], errors: {}, mirrors: [])
+    @dates = {}
   end
 
   def call
@@ -73,10 +75,13 @@ class LibraryImporter
 
     synced = []
     Dir.mktmpdir("library-import") do |tmpdir|
+      staged = {}
       @result.errors.merge!(
-        FolderUploader.stage!([{path: "library.zip", file: @archive}], directory: tmpdir, max_files: MAX_FILES)
+        FolderUploader.stage!([{path: "library.zip", file: @archive}], directory: tmpdir, max_files: MAX_FILES,
+          dates: staged)
       )
       directory = library_directory(tmpdir, root)
+      @dates = FolderUploader.dates_under(staged, root.to_s).merge(manifest_dates(manifest))
 
       Folder.transaction do
         import_root!(directory) if directory
@@ -159,6 +164,22 @@ class LibraryImporter
     }
   end
 
+  # When each file in the export was written and last changed, as the
+  # manifest says, by its path in the library. An entry that does not read
+  # as dates is left out.
+  def manifest_dates(manifest)
+    files = manifest["files"]
+    return {} unless files.is_a?(Hash)
+
+    files.each_with_object({}) do |(path, stated), dates|
+      next unless stated.is_a?(Hash)
+
+      written = WrittenAt::Dates.new(first: WrittenAt.clean(stated["written"].to_s),
+        last: WrittenAt.clean(stated["updated"].to_s))
+      dates[path.to_s] = written if written.present?
+    end
+  end
+
   # The library's root: a file there is made where it is, and each folder is
   # found or made and filled as an upload fills one.
   def import_root!(directory)
@@ -181,7 +202,8 @@ class LibraryImporter
       return refuse(name, I18n.t("factorin_library.library_import.mirrored_here"))
     end
 
-    FolderUploader.add_directory(folder: folder, directory: full, user: @user, result: @result, prefix: "#{name}/")
+    FolderUploader.add_directory(folder: folder, directory: full, user: @user, result: @result, prefix: "#{name}/",
+      dates: FolderUploader.dates_under(@dates, name))
   rescue ActiveRecord::RecordInvalid => e
     refuse(name, e.message)
   end
@@ -196,10 +218,11 @@ class LibraryImporter
     bytes = File.binread(full)
     if ContentItem.markdown_name?(name)
       body = TextBytes.decode(bytes) or return refuse(name, I18n.t("factorin_library.library_import.not_text"))
-      NoteManager.create!(library: @library, name: name, user: @user, body: body, source: "upload", broadcast: false)
+      NoteManager.create!(library: @library, name: name, user: @user, body: body, source: "upload", broadcast: false,
+        written: @dates[name])
     else
       AttachmentManager.create!(library: @library, name: name, user: @user, io: StringIO.new(bytes),
-        byte_size: bytes.bytesize, source: "upload", broadcast: false)
+        byte_size: bytes.bytesize, source: "upload", broadcast: false, written: @dates[name])
     end
     @result.created << name
   rescue ActiveRecord::RecordInvalid, ArgumentError, AttachmentManager::TooLargeError => e

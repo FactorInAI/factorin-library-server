@@ -6,8 +6,10 @@
 #
 # Beside the tree, at `<slug>/.factorin-library.json` (MANIFEST), is what the
 # files alone cannot say: the library's name, and each mirror's repository,
-# ref and path in that repository, and which files are prompts (a prompt is
-# a markdown file like a note, and reads as one without it). A mirror's files
+# ref and path in that repository, which files are prompts (a prompt is
+# a markdown file like a note, and reads as one without it), and when each
+# file was written and last changed (WrittenAt), since a copy's own dates
+# would be the day it was made. A mirror's files
 # are not in the archive: the repository is their truth, and LibraryImporter
 # adds each mirror again from its record and syncs it.
 class LibraryExporter
@@ -21,6 +23,7 @@ class LibraryExporter
     @library = library
     @renderer = ContentItemRenderer.new
     @prompts = []
+    @files = {}
   end
 
   def call
@@ -42,7 +45,8 @@ class LibraryExporter
       exported_at: Time.current.iso8601,
       library: {name: @library.name, slug: @library.slug},
       mirrors: mirrors,
-      prompts: @prompts
+      prompts: @prompts,
+      files: @files
     }
   end
 
@@ -84,6 +88,9 @@ class LibraryExporter
       zip.put_next_entry("#{prefix}/#{item.name}")
       zip.write(rendered)
       @prompts << relative_path(prefix, item.name) if item.kind == "prompt"
+      @files[relative_path(prefix, item.name)] = {
+        written: item.written_on.iso8601, updated: item.current_version&.written_on&.iso8601
+      }.compact
     rescue => e
       Rails.logger.error("Failed to export content item #{item.id}: #{e.message}")
     end

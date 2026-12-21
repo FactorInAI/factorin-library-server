@@ -1,0 +1,3 @@
+<% content_for :title, t("factorin_library.library_plate.title", library: current_library.name) %>
+
+<%= render LibraryVisualization::PageComponent.new(library: current_library, plate: @plate, stats: @stats, user: current_user) %>

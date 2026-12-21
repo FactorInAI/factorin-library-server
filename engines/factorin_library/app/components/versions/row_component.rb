@@ -3,7 +3,8 @@
 # One version in a content item's history (Versions::ContentHistoryComponent):
 # its number, which rolls back to it where the viewer may write, what was done
 # and through what, who did it, the message it was saved with, the diff, and
-# when.
+# when, and when its bytes were written where that was before they arrived
+# (WrittenAt).
 #
 # A host says more about who wrote a version (`attribution`, drawn where the
 # author's name goes) from a module prepended through the
@@ -24,6 +25,15 @@ class Versions::RowComponent < FactorinLibrary::Component
 
   # The row's title, ahead of the source badge.
   def headline = t("factorin_library.versions.verb_via", verb: verb)
+
+  # The day the version says it was written, where it arrived later than
+  # that (an import, an upload, a mirror's history); nil for a version
+  # written here, whose time is the row's own.
+  def written_on
+    return nil if version.written_at.nil? || version.written_at.to_date == version.created_at.to_date
+
+    I18n.l(version.written_at.to_date, format: t("factorin_library.versions.row.written_format"))
+  end
 
   # Whether the row offers the version's diff.
   def changes? = version.diff.present?

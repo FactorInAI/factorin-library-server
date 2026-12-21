@@ -105,6 +105,17 @@ module Versions
       assert_no_text "by "
     end
 
+    # A version that arrived after it was written (WrittenAt) says when it
+    # was; one written here says nothing more than its time.
+    test "a version written before it arrived says when" do
+      @first.update_columns(written_at: Time.utc(2021, 3, 3, 12))
+      render_inline(Versions::RowComponent.new(version: @first.reload))
+      assert_text "Written March 3, 2021"
+
+      render_inline(Versions::RowComponent.new(version: @current))
+      assert_no_text "Written"
+    end
+
     test "a version with a diff offers to show it, from the version's own diff path" do
       @current.update_columns(diff: "-first\n+second\n")
       render_inline(Versions::RowComponent.new(version: @current.reload))

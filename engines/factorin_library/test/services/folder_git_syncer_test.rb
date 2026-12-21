@@ -4,7 +4,7 @@ require "test_helper"
 require "tmpdir"
 
 # The mirror sync, with git itself stubbed out: resolve_ref answers a commit
-# and clone_shallow lays the "repository" out from a hash of files. Everything
+# and clone_ref lays the "repository" out from a hash of files. Everything
 # after the clone — the diff, skill discovery, versions — runs for real. The
 # license lookup is stood in for at GithubRepoFetcher, since no host's tests go
 # out to GitHub.
@@ -44,10 +44,14 @@ class FolderGitSyncerTest < ActiveSupport::TestCase
     }
   end
 
-  # Run sync! against `files` as the tree at `sha`. `clones` counts clones.
-  def sync(files, sha:, force: false, clones: nil)
-    clone = lambda do |_url, _ref, path, token: nil|
+  # Run sync! against `files` as the tree at `sha`. `clones` counts clones,
+  # and `histories` collects whether each took the history. `dates` is what
+  # its history says (GitRemote.file_dates) and `head_time` when its head was
+  # committed (GitRemote.head_time).
+  def sync(files, sha:, force: false, history: false, clones: nil, histories: nil, dates: {}, head_time: nil)
+    clone = lambda do |_url, _ref, path, token: nil, history: false|
       clones << sha if clones
+      histories << history if histories
       files.each do |rel, bytes|
         full = File.join(path, rel)
         FileUtils.mkdir_p(File.dirname(full))
@@ -55,13 +59,98 @@ class FolderGitSyncerTest < ActiveSupport::TestCase
       end
     end
     GitRemote.stub(:resolve_ref, sha) do
-      GitRemote.stub(:clone_shallow, clone) do
-        GithubRepoFetcher.stub(:new, NoLicense.new(nil)) do
-          FolderGitSyncer.sync!(@mirror, force: force)
+      GitRemote.stub(:clone_ref, clone) do
+        GitRemote.stub(:file_dates, dates) do
+          GitRemote.stub(:head_time, head_time) do
+            GithubRepoFetcher.stub(:new, NoLicense.new(nil)) do
+              FolderGitSyncer.sync!(@mirror, force: force, history: history)
+            end
+          end
         end
       end
     end
     @mirror.reload
+  end
+
+  def item_at(name)
+    ContentItem.active.find_by!(library: @library, name: name)
+  end
+
+  # A mirror's first sync reads its history; every later one is a depth-1
+  # clone, and what it writes was written when its head was committed.
+  test "the first sync dates each file by its history, and a later one by its head" do
+    first = Time.utc(2021, 3, 4)
+    changed = Time.utc(2023, 8, 9)
+    head = Time.utc(2024, 1, 2)
+    histories = []
+    files = {"README.md" => "# Skills\n", "notes/plan.md" => "Plan\n"}
+    dates = {"README.md" => WrittenAt::Dates.new(first: first, last: changed), "notes/plan.md" => WrittenAt::Dates.at(first)}
+
+    sync(files, sha: SHA_A, histories: histories, dates: dates, head_time: head)
+    readme = item_at("README.md")
+    assert_equal first, readme.written_at
+    assert_equal changed, readme.current_version.written_at
+    assert_equal first, item_at("plan.md").written_at
+
+    sync(files.merge("README.md" => "# Skills, again\n"), sha: SHA_B, histories: histories, dates: dates, head_time: head)
+    assert_equal [true, false], histories
+    readme.reload
+    assert_equal first, readme.written_at, "a rewrite leaves when the file was first written"
+    assert_equal head, readme.current_version.written_at
+    assert_equal first, item_at("plan.md").current_version.written_at, "an unchanged file keeps its version"
+  end
+
+  # A mirror synced before its rows kept a date: syncing its unchanged tree
+  # again with its history (mirrors:dates) dates what it holds, its files
+  # and the versions the sync wrote, and writes no version.
+  test "an unchanged tree read with its history dates the rows that had none" do
+    files = {"README.md" => "# Skills\n", "dated.md" => "---\nupdated: 2022-01-02\n---\nDated.\n"}
+    sync(files, sha: SHA_A)
+    readme = item_at("README.md")
+    readme.update_columns(written_at: nil)
+    readme.current_version.update_columns(written_at: nil)
+    dated = item_at("dated.md")
+    first = Time.utc(2020, 5, 6)
+    last = Time.utc(2021, 3, 4)
+    history = {"README.md" => WrittenAt::Dates.new(first: first, last: last), "dated.md" => WrittenAt::Dates.new(first: first, last: last)}
+
+    assert_no_difference -> { ContentVersion.count } do
+      sync(files, sha: SHA_A, force: true, history: true, dates: history)
+    end
+    assert_equal first, readme.reload.written_at
+    assert_equal last, readme.current_version.written_at
+    assert_equal Time.utc(2022, 1, 2), dated.reload.current_version.written_at, "the date the file states stands"
+  end
+
+  # The dating pass moves no mirror: one whose ref has gone on since its last
+  # sync is read at the commit it reflects, and nothing it holds changes,
+  # nor when it was last synced.
+  test "a sync asked for its history reads the commit the mirror reflects, not its ref's head" do
+    files = {"README.md" => "# Skills\n"}
+    sync(files, sha: SHA_A)
+    synced_at = 3.months.ago.change(usec: 0)
+    @mirror.git_source.update_columns(synced_at: synced_at)
+    cloned = []
+    clone = lambda do |_url, ref, path, token: nil, history: false|
+      cloned << ref
+      FileUtils.mkdir_p(path)
+      File.binwrite(File.join(path, "README.md"), "# Skills\n")
+    end
+
+    assert_no_difference -> { ContentVersion.count } do
+      GitRemote.stub(:resolve_ref, ->(*) { flunk "the ref is not resolved" }) do
+        GitRemote.stub(:clone_ref, clone) do
+          GitRemote.stub(:file_dates, {}) do
+            GithubRepoFetcher.stub(:new, NoLicense.new(nil)) do
+              FolderGitSyncer.sync!(@mirror, force: true, history: true)
+            end
+          end
+        end
+      end
+    end
+    assert_equal [SHA_A], cloned
+    assert_equal SHA_A, @mirror.git_source.reload.head_commit_sha
+    assert_equal synced_at, @mirror.git_source.synced_at, "the dating pass is not a sync"
   end
 
   def skill_paths
@@ -90,13 +179,13 @@ class FolderGitSyncerTest < ActiveSupport::TestCase
       mirror.create_git_source!(source: "github",
         source_url: "https://github.com/org/solo", default_branch: "main")
 
-      clone = lambda do |_url, _ref, path, token: nil|
+      clone = lambda do |_url, _ref, path, token: nil, **|
         FileUtils.mkdir_p(path)
         File.binwrite(File.join(path, "SKILL.md"), skill_md("solo"))
         File.binwrite(File.join(path, "README.md"), "# solo\n")
       end
       GitRemote.stub(:resolve_ref, SHA_A) do
-        GitRemote.stub(:clone_shallow, clone) do
+        GitRemote.stub(:clone_ref, clone) do
           GithubRepoFetcher.stub(:new, NoLicense.new(nil)) { FolderGitSyncer.sync!(mirror) }
         end
       end

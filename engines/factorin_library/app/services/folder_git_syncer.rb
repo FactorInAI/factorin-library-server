@@ -9,8 +9,15 @@ require "tmpdir"
 #
 # 1. Resolve the ref. If it is the commit the mirror already reflects, stop:
 #    that is the nightly no-op, one network round trip and no clone.
-# 2. Shallow-clone, take `source_path` or the repository root.
-# 3. Materialize the subtree against the folder (ContentTreeMaterializer).
+# 2. Clone (GitRemote.clone_ref) and take `source_path` or the repository
+#    root. A mirror's first sync, or one asked for its `history:` (which
+#    reads the commit it already reflects, not its ref's head), clones the
+#    whole history and reads when each file there was written from it
+#    (GitRemote.file_dates); any later sync is a depth-1 clone, since a file
+#    it creates or rewrites changed since the last synced commit and is
+#    written when the head was committed (GitRemote.head_time).
+# 3. Materialize the subtree against the folder (ContentTreeMaterializer),
+#    each file written or rewritten with its dates.
 # 4. Discover skills (SkillDiscovery, shared with the folder upload): a folder
 #    whose direct children include SKILL.md, and that is not already inside a
 #    skill, becomes one; a skill whose SKILL.md is gone reverts.
@@ -23,7 +30,7 @@ class FolderGitSyncer
   class GitSyncError < StandardError; end
 
   class << self
-    def sync!(folder, force: false)
+    def sync!(folder, force: false, history: false)
       raise ArgumentError, "#{folder.name} is not a mirror" unless folder.is_a?(Folder) && folder.mirror?
 
       git_source = folder.git_source
@@ -32,8 +39,12 @@ class FolderGitSyncer
       begin
         token = GitRemote.token_for(git_source)
         synced_from = git_source.head_commit_sha
-        ref = git_source.sync_ref
-        head_sha = GitRemote.resolve_ref(git_source.source_url, ref, token: token)
+        # Asked for its history, a mirror already synced is read at the
+        # commit it reflects rather than its ref's head: the pass dates the
+        # files it holds and moves it nowhere (mirrors:dates).
+        reflected = history && synced_from
+        ref = reflected || git_source.sync_ref
+        head_sha = reflected || GitRemote.resolve_ref(git_source.source_url, ref, token: token)
         if !force && head_sha == git_source.head_commit_sha
           Rails.logger.info("FolderGitSyncer: #{folder.path} already at #{head_sha[0, 7]}")
           return folder
@@ -43,11 +54,15 @@ class FolderGitSyncer
 
         Dir.mktmpdir("mirror-sync") do |tmpdir|
           clone_path = File.join(tmpdir, "repo")
-          GitRemote.clone_shallow(git_source.source_url, ref, clone_path, token: token)
+          history ||= synced_from.nil?
+          GitRemote.clone_ref(git_source.source_url, ref, clone_path, token: token, history: history)
 
           subtree = git_source.subtree_path
           root = subtree ? File.join(clone_path, subtree) : clone_path
           raise GitSyncError, "Path not found in repository: #{subtree}" unless File.directory?(root)
+
+          dates = history ? GitRemote.file_dates(clone_path, subtree) : {}
+          head_time = GitRemote.head_time(clone_path) unless history
 
           result = nil
           Folder.transaction do
@@ -71,9 +86,10 @@ class FolderGitSyncer
             # nightly no-op.
             folder.update!(license: license) if license.present? && folder.license.blank?
             result = ContentTreeMaterializer.call(
-              folder: folder, directory: root, source: "git", transform: SkillDiscovery.skill_md_canonicalizer(folder)
+              folder: folder, directory: root, source: "git", transform: SkillDiscovery.skill_md_canonicalizer(folder),
+              dates: dates, written_otherwise: head_time && WrittenAt::Dates.at(head_time)
             )
-            record!(folder, head_sha)
+            record!(folder, head_sha, read_ref: !reflected)
             # One row of the library's activity for the sync, however many
             # files it changed (LibraryActivity).
             LibraryEvent.record!("synced", folder, source: "git") if result.changed?
@@ -97,10 +113,11 @@ class FolderGitSyncer
 
     # Steps 4 and 5 alone, for a mirror whose tree already is the commit's:
     # a host that wrote the change to the repository itself (MirrorReadOnly)
-    # has nothing to clone. Inside the caller's transaction.
-    def record!(folder, head_sha)
+    # has nothing to clone. Inside the caller's transaction. `read_ref: false`
+    # keeps the source's sync time (GitSource#record_sync!).
+    def record!(folder, head_sha, read_ref: true)
       skills = SkillDiscovery.discover!(folder)
-      folder.git_source.record_sync!(head_sha)
+      folder.git_source.record_sync!(head_sha, read_ref: read_ref)
       record_skill_versions!(skills, head_sha)
       backfill_missing_skill_versions!(folder, head_sha)
     end

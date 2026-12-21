@@ -96,14 +96,15 @@ class LibraryController < FactorinLibrary::ApplicationController
   # The form these open picks its own tab with ?form=, not ?mode=: the verb here
   # is "new", and which tab of the new form you land on is the form's business.
   ROOT_MODES = {
-    "GET" => {nil => :index, "new" => :new, "search" => :search, "activity" => :activity},
+    "GET" => {nil => :index, "new" => :new, "search" => :search, "activity" => :activity, "visualize" => :visualize},
     "POST" => {nil => :create, "upload" => :upload}
   }.freeze
 
   # What the root answers about the library as a whole, as
   # LibraryRootController's own actions. Search is a person's page, where a
-  # kind is a filter; the pickers ask a kind's controller for it as JSON.
-  LIBRARY_ACTIONS = {index: :show, activity: :activity, search: :search}.freeze
+  # kind is a filter; the pickers ask a kind's controller for it as JSON. The
+  # plate is a picture of the whole library.
+  LIBRARY_ACTIONS = {index: :show, activity: :activity, search: :search, visualize: :visualize}.freeze
 
   # ── The root ─────────────────────────────────────────────────────────────
   #

@@ -12,6 +12,9 @@
 # into a skill, and that belongs on its own page rather than only inside its
 # edit form.
 #
+# So is the library itself, on its own page (kind :library): its ZIP export
+# is the download, and Visualize opens its plate (`visualize_url`).
+#
 # A host adds rows of its own after Delete (`extra_rows`), from a module
 # prepended through the :pages_options_menu_component load hook, reading
 # #item, #user and #editable?. A row uses ROW_CLASSES or ROW_LINK_CLASSES and
@@ -40,6 +43,7 @@ class Pages::OptionsMenuComponent < FactorinLibrary::Component
     annotatable: nil,
     delete_url: nil,
     restore_url: nil,
+    visualize_url: nil,
     archivable: true,
     editable: nil,
     user: nil
@@ -55,6 +59,7 @@ class Pages::OptionsMenuComponent < FactorinLibrary::Component
     @annotatable = annotatable
     @delete_url = delete_url
     @restore_url = restore_url
+    @visualize_url = visualize_url
     @archivable = archivable
     @editable = editable
     @user = user
@@ -67,7 +72,13 @@ class Pages::OptionsMenuComponent < FactorinLibrary::Component
   # given only where the viewer may do it.
   attr_reader :restore_url
 
-  # What the menu is for: a content item's facade, a skill or a folder.
+  # Where the library is drawn as one picture (LibraryVisualization::PageComponent),
+  # given only on the library's own menu, for a member whose role reaches all
+  # of it.
+  attr_reader :visualize_url
+
+  # What the menu is for: a content item's facade, a skill, a folder or the
+  # library.
   def item = facade
 
   # Whether the menu offers its writes.
@@ -115,20 +126,24 @@ class Pages::OptionsMenuComponent < FactorinLibrary::Component
   # does not say Read-only. Follows the mirror rule when not given.
   def annotatable? = @annotatable.nil? ? !read_only? : !!@annotatable
 
+  # Whether "Copy markdown" is offered: not for what has no markdown of its
+  # own (see #markdown_source).
+  def copies_markdown? = !%i[skill attachment folder library].include?(kind)
+
   # Markdown source for the "Copy markdown" CTA — same serialization as the
   # .md download endpoints (user frontmatter + body).
-  # A folder has no markdown of its own, and neither has an attachment — see the
-  # matching `unless` in the template.
+  # A folder has no markdown of its own, and neither has an attachment or the
+  # library — see #copies_markdown?.
   def markdown_source
     # A skill is a folder with no payload of its own: its markdown is the
     # SKILL.md manifest verbatim, frontmatter and all, which is also where its
     # license lives. An attachment's bytes are not markdown by definition —
     # binary ones are not even guaranteed valid UTF-8 — so it skips the CTA
-    # entirely rather than mislabeling a file as markdown (see the matching
-    # `unless` in the template). Everything else re-renders frontmatter
+    # entirely rather than mislabeling a file as markdown (see
+    # #copies_markdown?). Everything else re-renders frontmatter
     # around its body.
     return facade.skill_md_content if facade.is_a?(Skill)
-    return "" if %i[attachment folder].include?(kind)
+    return "" unless copies_markdown?
 
     ContentItem::Frontmatter.render(
       user_frontmatter: facade.payload.fetch("user_frontmatter", {}),

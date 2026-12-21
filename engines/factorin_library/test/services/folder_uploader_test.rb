@@ -358,5 +358,45 @@ class FolderUploaderTest < ActiveSupport::TestCase
     assert_empty FolderUploader.entries_from(Params.new({}))
   end
 
+  # ── When each file was written ──────────────────────────────────────────
+
+  test "a file keeps the modified time its upload sent as when it was written" do
+    written = Time.utc(2021, 3, 3, 12)
+    upload([entry("old.md", "# Old\n").merge(modified: written), entry("new.md", "# New\n")])
+
+    old = item("old.md")
+    assert_equal written, old.written_at
+    assert_equal written, old.current_version.written_at
+    assert_nil item("new.md").written_at, "nothing older is known, so arrival stands"
+  end
+
+  test "the browser's modified time is read from the upload's parameters" do
+    file = uploaded("a.md")
+    entries = FolderUploader.entries_from(Params.new({files: {"0" => {path: "a.md", file: file, modified: "1614772800000"}}}))
+
+    assert_equal Time.utc(2021, 3, 3, 12), entries.first[:modified].utc
+  end
+
+  test "a ZIP's entry times are kept, unless every entry carries the same one" do
+    upload([dated_zip("dated.zip", "dated/a.md" => Zip::DOSTime.new(2020, 5, 1), "dated/b.md" => Zip::DOSTime.new(2022, 7, 1))])
+    assert_equal 2020, item("dated/a.md").written_at.year
+    assert_equal 2022, item("dated/b.md").written_at.year
+
+    stamped = Zip::DOSTime.new(2019, 1, 1)
+    upload([dated_zip("same.zip", "same/a.md" => stamped, "same/b.md" => stamped)])
+    assert_nil item("same/a.md").written_at
+  end
+
+  # A ZIP of markdown files, each entry carrying the time given.
+  def dated_zip(name, times)
+    buffer = Zip::OutputStream.write_buffer do |zip|
+      times.each do |path, time|
+        zip.put_next_entry(Zip::Entry.new("", path, time: time))
+        zip.write("# #{path}\n")
+      end
+    end
+    {path: name, file: StringIO.new(buffer.string)}
+  end
+
   def uploaded(name, bytes = "# hi") = Upload.new(bytes, name)
 end

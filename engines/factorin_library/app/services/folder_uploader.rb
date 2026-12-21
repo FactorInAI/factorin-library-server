@@ -89,11 +89,14 @@ class FolderUploader
       new(library: library, folder: folder, files: files, user: user).call
     end
 
-    # The [{path:, file:}] entries a multipart directory upload arrives as.
-    # Each `files[i][file]` travels beside its `files[i][path]` because Rack
-    # keeps only a filename's basename; Rails reads the indexed form as a hash
-    # keyed by index, which request parameters hand over as `to_unsafe_h`. An
-    # entry without bytes is dropped.
+    # The [{path:, file:, modified:}] entries a multipart directory upload
+    # arrives as. Each `files[i][file]` travels beside its `files[i][path]`
+    # because Rack keeps only a filename's basename, and beside the time the
+    # file was last modified on the person's disk, `files[i][modified]`, in
+    # milliseconds since the epoch as the browser's File.lastModified says
+    # it. Rails reads the indexed form as a hash keyed by index, which request
+    # parameters hand over as `to_unsafe_h`. An entry without bytes is
+    # dropped.
     def entries_from(params)
       raw = params[:files]
       raw = raw.to_unsafe_h.values if raw.respond_to?(:to_unsafe_h)
@@ -101,7 +104,9 @@ class FolderUploader
         next unless entry.respond_to?(:[])
         file = entry[:file] || entry["file"]
         next unless file.respond_to?(:read)
-        {path: (entry[:path] || entry["path"]).to_s, file: file}
+        modified = (entry[:modified] || entry["modified"]).to_s
+        {path: (entry[:path] || entry["path"]).to_s, file: file,
+         modified: modified.match?(/\A\d{1,15}\z/) ? Time.at(modified.to_i / 1000.0) : nil}
       end
     end
 
@@ -109,15 +114,23 @@ class FolderUploader
     # and a lone ZIP unpacked into the entries it holds. Returns
     # {path => message} for the rows it refused; the caps raise.
     #
+    # `dates`, when given, is filled with when each file staged was written,
+    # by the path it is staged at (WrittenAt::Dates): the modified time an
+    # entry brought, or a ZIP entry's own. A ZIP whose entries all carry one
+    # time was stamped by whatever made it, so its times say nothing and are
+    # left out.
+    #
     # The skill importer stages through here too, so one set of rules decides
     # what an uploaded path may be however the upload arrived. A library's
     # import stages a whole library, and brings its own count (max_files).
-    def stage!(files, directory:, max_files: MAX_FILES)
+    def stage!(files, directory:, max_files: MAX_FILES, dates: nil)
       raise ArgumentError, "Choose a folder to upload." if files.blank?
 
       errors = {}
+      staged = {}
       if lone_archive_name(files)
-        unpack_archive!(files.first[:file], into: directory, errors: errors, max_files: max_files)
+        unpack_archive!(files.first[:file], into: directory, errors: errors, max_files: max_files, times: staged)
+        staged.clear if staged.values.uniq.size < 2
       else
         assert_within_limits!(files.size, files.sum { |entry| byte_size(entry[:file]) }, max_files: max_files)
         files.each do |entry|
@@ -125,9 +138,23 @@ class FolderUploader
           next unless path
 
           write_file(entry[:file], File.join(directory, path))
+          staged[path] = entry[:modified]
         end
       end
+      staged.each do |path, time|
+        time = WrittenAt.clean(time)
+        dates[path] = WrittenAt::Dates.at(time) if dates && time
+      end
       errors
+    end
+
+    # The part of `dates` (as .stage! fills it) under the directory `prefix`
+    # names, keyed from inside it.
+    def dates_under(dates, prefix)
+      prefix = "#{prefix.delete_suffix("/")}/"
+      dates.each_with_object({}) do |(path, written), under|
+        under[path.delete_prefix(prefix)] = written if path.start_with?(prefix)
+      end
     end
 
     # The filename of the single ZIP an upload is, or nil when it is anything
@@ -147,10 +174,13 @@ class FolderUploader
     #
     # A block runs between the two, while every folder still has the name it
     # arrived with: discovery renames a folder it converts to a skill.
-    def add_directory(folder:, directory:, user:, result:, prefix: "")
+    #
+    # `dates`: when each file under `directory` was written, by its path
+    # there (.stage!, .dates_under).
+    def add_directory(folder:, directory:, user:, result:, prefix: "", dates: {})
       materialized = ContentTreeMaterializer.call(
         folder: folder, directory: directory, source: "upload", user: user,
-        prune: false, transform: SkillDiscovery.skill_md_canonicalizer(folder)
+        prune: false, transform: SkillDiscovery.skill_md_canonicalizer(folder), dates: dates
       )
       yield if block_given?
       # Discovery's own answer, for the reason it gives: it renames what it
@@ -200,7 +230,8 @@ class FolderUploader
 
     # The caps are read off the *uncompressed* sizes as the entries are counted,
     # because a small archive can hold a very large tree.
-    def unpack_archive!(file, into:, errors:, max_files:)
+    # `times` is filled with each entry's modified time, by its path.
+    def unpack_archive!(file, into:, errors:, max_files:, times:)
       require "zip"
 
       files = 0
@@ -219,6 +250,7 @@ class FolderUploader
         assert_within_limits!(files, bytes, max_files: max_files)
 
         write_file(entry.get_input_stream, File.join(into, path))
+        times[path] = entry.time
       end
     end
 
@@ -273,6 +305,7 @@ class FolderUploader
     @files = files
     @user = user
     @errors = {}
+    @dates = {}
   end
 
   def call
@@ -284,12 +317,12 @@ class FolderUploader
     result = Result.new(created: [], updated: [], errors: @errors)
 
     Dir.mktmpdir("folder-upload") do |tmpdir|
-      @errors.merge!(self.class.stage!(@files, directory: tmpdir))
+      @errors.merge!(self.class.stage!(@files, directory: tmpdir, dates: @dates))
       @lone_directory = lone_directory(tmpdir)
 
       Folder.transaction do
         if @folder
-          self.class.add_directory(folder: @folder, directory: tmpdir, user: @user, result: result) do
+          self.class.add_directory(folder: @folder, directory: tmpdir, user: @user, result: result, dates: @dates) do
             result.folder = @lone_directory && uploaded_folder(@folder, @lone_directory)
           end
         else
@@ -337,7 +370,7 @@ class FolderUploader
 
       full = File.join(tmpdir, name)
       unless File.directory?(full)
-        add_root_file!(name, full, result)
+        add_root_file!(name, full, result, @dates[name])
         next
       end
 
@@ -350,7 +383,8 @@ class FolderUploader
 
       result.folder = target if name == @lone_directory
       self.class.add_directory(
-        folder: target, directory: full, user: @user, result: result, prefix: "#{name}/"
+        folder: target, directory: full, user: @user, result: result, prefix: "#{name}/",
+        dates: self.class.dates_under(@dates, name)
       )
     rescue ActiveRecord::RecordInvalid => e
       refuse(name, e.message)
@@ -361,13 +395,13 @@ class FolderUploader
   # updated when a root file of the same kind has the name and other bytes.
   # Each in a savepoint of its own, so a file refused part way through its
   # write (one too large) leaves nothing behind while the others land.
-  def add_root_file!(name, full, result)
-    ActiveRecord::Base.transaction(requires_new: true) { write_root_file!(name, full, result) }
+  def add_root_file!(name, full, result, written)
+    ActiveRecord::Base.transaction(requires_new: true) { write_root_file!(name, full, result, written) }
   rescue ActiveRecord::RecordInvalid, ArgumentError, AttachmentManager::TooLargeError => e
     refuse(name, e.message)
   end
 
-  def write_root_file!(name, full, result)
+  def write_root_file!(name, full, result, written)
     bytes = File.binread(full)
     markdown = ContentItem.markdown_name?(name)
     body = markdown ? (TextBytes.decode(bytes) or return refuse(name, "is not UTF-8 text")) : nil
@@ -375,10 +409,11 @@ class FolderUploader
 
     if existing.nil?
       if markdown
-        NoteManager.create!(library: @library, name: name, user: @user, body: body, source: "upload", broadcast: false)
+        NoteManager.create!(library: @library, name: name, user: @user, body: body, source: "upload",
+          broadcast: false, written: written)
       else
         AttachmentManager.create!(library: @library, name: name, user: @user,
-          io: StringIO.new(bytes), byte_size: bytes.bytesize, source: "upload", broadcast: false)
+          io: StringIO.new(bytes), byte_size: bytes.bytesize, source: "upload", broadcast: false, written: written)
       end
       result.created << name
     elsif (existing.kind == "attachment") == markdown
@@ -386,7 +421,7 @@ class FolderUploader
     elsif !unchanged?(existing, markdown ? body : bytes)
       args = markdown ? {body: body, user_frontmatter: {}} : {io: StringIO.new(bytes), byte_size: bytes.bytesize}
       ContentItem.kind_class(existing.kind, :manager_class)
-        .update!(item_id: existing.id, user: @user, source: "upload", broadcast: false, **args)
+        .update!(item_id: existing.id, user: @user, source: "upload", broadcast: false, written: written, **args)
       result.updated << name
     end
   end

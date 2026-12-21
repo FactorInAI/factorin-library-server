@@ -80,21 +80,83 @@ module GitRemote
     line.split("\t").first
   end
 
-  # A depth-1 clone of `ref` into `path`. A SHA cannot be cloned shallowly by
-  # name, so it is fetched into an empty repository instead; either way the
-  # working tree at `path` is the tree at that commit.
-  def clone_shallow(github_url, ref, path, token: nil)
+  # A clone of `ref` into `path`, whose working tree is the tree at that
+  # commit. Depth 1 by default. With `history:` it holds every commit before
+  # it too, without their file contents (a blobless clone,
+  # `--filter=blob:none`), which is what .file_dates reads a path's first and
+  # last commit from; a mirror needs that once, on its first sync. A SHA
+  # cannot be cloned by name, so it is fetched into an empty repository
+  # instead.
+  def clone_ref(github_url, ref, path, token: nil, history: false)
     assert_safe_ref!(ref)
     auth_url = authenticated_url(github_url, token)
+    depth = history ? ["--filter=blob:none"] : ["--depth", "1"]
 
     if sha?(ref)
       run!("git", "init", "-q", path, token: token)
-      run!("git", "-C", path, "fetch", "-q", "--depth", "1", auth_url, ref, token: token)
+      run!("git", "-C", path, "fetch", "-q", *depth, auth_url, ref, token: token)
       run!("git", "-C", path, "checkout", "-q", "FETCH_HEAD", token: token)
     else
-      run!("git", "clone", "-q", "--depth", "1", "--branch", ref, auth_url, path, token: token)
+      run!("git", "clone", "-q", *depth, "--single-branch", "--branch", ref, auth_url, path, token: token)
     end
     path
+  end
+
+  # When the clone at `path` was committed at its head, or nil for a
+  # directory git cannot read one from.
+  def head_time(path)
+    stdout, _, status = Open3.capture3(NO_PROMPT, "git", "-C", path, "log", "-1", "--format=%at")
+    return nil unless status.success? && stdout.strip.present?
+
+    WrittenAt.clean(Time.at(stdout.strip.to_i).utc)
+  end
+
+  # When each file under `subtree` (nil for the whole repository) of the
+  # clone at `path` was written, by its history: {path relative to the
+  # subtree => WrittenAt::Dates}, the first commit to touch the path and the
+  # last. One `git log` over the clone, newest first, with no renames
+  # followed, so a file moved is written when it was moved. Empty for a
+  # directory git cannot read a history from.
+  def file_dates(path, subtree = nil)
+    prefix = subtree.present? ? "#{subtree.delete_suffix("/")}/" : ""
+    stdout, _, status = Open3.capture3(NO_PROMPT, "git", "-C", path, "-c", "core.quotePath=false",
+      "log", "--format=%x01%at", "--name-only", "--no-renames", "--", prefix.presence || ".")
+    return {} unless status.success?
+
+    dates = {}
+    at = nil
+    stdout.each_line(chomp: true) do |line|
+      next if line.empty?
+      next at = Time.at(line.delete_prefix("\x01").to_i).utc if line.start_with?("\x01")
+
+      name = unquote(line)
+      next unless name&.start_with?(prefix) && at
+
+      relative = name.delete_prefix(prefix)
+      last = dates[relative]&.last || at
+      dates[relative] = WrittenAt::Dates.new(first: WrittenAt.clean(at), last: WrittenAt.clean(last))
+    end
+    dates
+  end
+
+  # The escapes git writes in a C-quoted path, besides an octal byte.
+  C_ESCAPES = {
+    "a" => "\a", "b" => "\b", "t" => "\t", "n" => "\n", "v" => "\v", "f" => "\f", "r" => "\r", '"' => '"', "\\" => "\\"
+  }.freeze
+
+  # A path as git prints it: as it is, or C-quoted where it holds a
+  # character git will not print bare (a control character, or with
+  # core.quotePath any byte past ASCII, as `\303\251`). Nil for one that is
+  # not UTF-8 once unquoted.
+  def unquote(name)
+    return name unless name.length > 1 && name.start_with?('"') && name.end_with?('"')
+
+    bytes = name[1..-2].b.gsub(/\\([0-7]{3}|.)/n) do
+      escape = Regexp.last_match(1)
+      (escape.length == 3) ? escape.to_i(8).chr : C_ESCAPES.fetch(escape, escape).b
+    end
+    path = bytes.force_encoding(Encoding::UTF_8)
+    path.valid_encoding? ? path : nil
   end
 
   # `token` only so it can be scrubbed from the failure — the command is

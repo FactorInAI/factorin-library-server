@@ -1,7 +1,8 @@
 # frozen_string_literal: true
 
 # The library's own page, at /:library_slug: its name and what happened in it
-# lately (LibraryActivity). What is in it is the tree's to show.
+# lately (LibraryActivity). What is in it is the tree's to show. Beside it,
+# the library searched and the library drawn as one picture (#visualize).
 #
 # One page for every member. A role that reaches the whole library sees all
 # of its activity; a custom member sees what their grants let them open
@@ -64,6 +65,18 @@ class LibraryRootController < FactorinLibrary::ApplicationController
     items = reachable.content_items.where(library_id: current_library.id) if granted
     folders = reachable.folders.where(library_id: current_library.id) if granted
     @results = LibrarySearcher.new(library: current_library, query: @query, kinds: @kind, items: items, folders: folders).call
+  end
+
+  # GET /:library_slug?mode=visualize, handed over by LibraryController: the
+  # library drawn as one picture (LibraryPlate) with its stats, to download
+  # and post. It pictures the whole library, so it is a page for a member
+  # whose role reaches all of it, and a 404 for anyone else, as any page
+  # outside a grant is.
+  def visualize
+    return render_not_found unless current_library_reachable? && current_library_whole?
+
+    @plate = LibraryPlate.for(current_library)
+    @stats = LibraryStats.for(current_library)
   end
 
   private

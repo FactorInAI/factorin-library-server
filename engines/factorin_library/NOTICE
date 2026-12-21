@@ -28,6 +28,7 @@ Third-party code under vendor/ keeps its own license, in the file beside it:
   vendor/javascript/diff2html.js            diff2html, MIT (diff2html.LICENSE)
   vendor/stylesheets/diff2html.min.css      diff2html, MIT (diff2html.LICENSE)
   vendor/javascript/sortablejs.js           SortableJS, MIT (sortablejs.LICENSE)
+  vendor/javascript/mp4muxer.js             mp4-muxer, MIT (mp4muxer.LICENSE)
   vendor/javascript/factorin_library/vendor/ Floating UI, MIT (floating-ui.LICENSE)
 
 The fonts under app/assets/fonts/ are under the SIL Open Font License,
