@@ -15,9 +15,10 @@
 # So is the library itself, on its own page (kind :library): its ZIP export
 # is the download, and Visualize opens its plate (`visualize_url`).
 #
-# A host adds rows of its own after Delete (`extra_rows`), from a module
-# prepended through the :pages_options_menu_component load hook, reading
-# #item, #user and #editable?. A row uses ROW_CLASSES or ROW_LINK_CLASSES and
+# A host adds rows of its own from a module prepended through the
+# :pages_options_menu_component load hook, reading #item, #user and
+# #editable?: a conversion beside the menu's own (`extra_conversions`), and
+# anything else after Delete (`extra_rows`). A row uses ROW_CLASSES or ROW_LINK_CLASSES and
 # ROW_ICON_CLASSES, and a row that PATCHes the item's update_url without
 # leaving the page acts through the menu's `select` action.
 #
@@ -29,6 +30,7 @@
 #     download_url: library_path(facade, mode: :download)
 #   ) %>
 class Pages::OptionsMenuComponent < FactorinLibrary::Component
+  renders_many :extra_conversions
   renders_many :extra_rows
 
   def initialize(

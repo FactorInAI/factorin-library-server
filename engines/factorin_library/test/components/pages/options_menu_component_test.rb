@@ -187,6 +187,14 @@ class Pages::OptionsMenuComponentTest < ViewComponent::TestCase
 
   # --- A host's rows ------------------------------------------------------------
 
+  test "a host's conversions come after the menu's own and before Delete" do
+    render_menu(delete_url: "/acct/prompts/p1") { |menu| menu.with_extra_conversion { "A host's conversion" } }
+
+    rows = page.find("[data-content-item-options-target='options']").text
+    assert_operator rows.index("Convert to note"), :<, rows.index("A host's conversion")
+    assert_operator rows.index("A host's conversion"), :<, rows.index("Delete")
+  end
+
   test "a host's rows come after Delete" do
     render_menu(delete_url: "/acct/prompts/p1") { |menu| menu.with_extra_row { "A host's row" } }
 

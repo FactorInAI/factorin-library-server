@@ -95,6 +95,10 @@
       <% end %>
     <% end %>
 
+    <% extra_conversions.each do |row| %>
+      <%= row %>
+    <% end %>
+
     <% if visualize_url.present? %>
       <%= link_to visualize_url, role: "button", class: ROW_LINK_CLASSES, data: {turbo_frame: "main_content", turbo_action: "advance"} do %>
         <div class="flex items-center gap-x-2">
