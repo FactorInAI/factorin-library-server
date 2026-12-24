@@ -26,13 +26,6 @@ export default class extends Controller {
   }
 
   connect() {
-    this.boundBeforeCache = () => {
-      if (this.view) {
-        this.view.destroy()
-        this.view = null
-      }
-    }
-    document.addEventListener("turbo:before-cache", this.boundBeforeCache)
     this.initEditor()
   }
 
@@ -322,6 +315,11 @@ export default class extends Controller {
 
     const initialContent = this.hiddenTarget.value || this.contentValue || ""
 
+    // A page Turbo restores from its cache comes back with the editor it was
+    // showing, as dead markup, so the mount is emptied here. It is not emptied
+    // on turbo:before-cache: a frame navigation that advances the address bar
+    // fires that on a page that stays, after the frame's new editor is drawn.
+    this.editorTarget.replaceChildren()
     this.view = new EditorView({
       state: EditorState.create({
         doc: initialContent,
@@ -346,7 +344,6 @@ export default class extends Controller {
 
   disconnect() {
     this.themeObserver?.disconnect()
-    document.removeEventListener("turbo:before-cache", this.boundBeforeCache)
     if (this.view) {
       this.view.destroy()
       this.view = null
